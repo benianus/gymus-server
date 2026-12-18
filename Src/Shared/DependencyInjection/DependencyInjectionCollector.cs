@@ -20,7 +20,10 @@ using gymus_server.Shared.Validations.MembershipValidations;
 using gymus_server.Shared.Validations.SessionValidations;
 using gymus_server.Shared.Validations.StoreValidations;
 using gymus_server.Src.GymusApp.Memberships;
+using gymus_server.Src.Shared.Database.Data;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace gymus_server.Shared.DependencyInjection;
 
@@ -66,6 +69,16 @@ public static class DependencyInjectionCollector
             services.AddSingleton<SalesReportsRepository>();
             services.AddSingleton<RevenueReportsRepository>();
             services.AddSingleton<RefreshTokenRepository>();
+            return services;
+        }
+
+        public IServiceCollection AddInfrastructureServices(IConfiguration configuration)
+        {
+            var connectionString = configuration.GetConnectionString("DefaultConnection")
+                                   ?? throw new Exception("connection string not found");
+
+            services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+            services.AddDbContext<GymusDbContext>(sp => sp.UseNpgsql(connectionString));
             return services;
         }
 
