@@ -6,5 +6,7 @@ riderModule.iml
 appsettings.json
 appsettings.Development.json
 gymus-server.http
-/wwwroot
+wwwroot
 http-client.private.env.json
+.env
+.idea

@@ -1,32 +1,89 @@
+using gymus_server.Shared.Dtos;
+
 namespace gymus_server.GymusApp.Reports;
 
-public class RevenueReportsService(RevenueReportsRepository revenueReportsRepository)
-    : IRevenueReportsService {
-    public async Task<decimal> TotalRevenue() => await revenueReportsRepository.TotalRevenue();
+public class RevenueReportsService(
+    RevenueReportsRepository revenueReportsRepository
+)
+    : IRevenueReportsService
+{
+    public async Task<Result<decimal, ErrorResponseDto>> TotalRevenue(int userId)
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.TotalRevenue(userId)
+        );
+    }
 
-    public async Task<decimal> MonthlyRevenue() => await revenueReportsRepository.MonthlyRevenue();
+    public async Task<Result<decimal, ErrorResponseDto>> MonthlyRevenue(int userId)
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.MonthlyRevenue(userId)
+        );
+    }
 
-    public async Task<decimal> TotalStoreRevenue() =>
-        await revenueReportsRepository.TotalStoreRevenue();
+    public async Task<Result<decimal, ErrorResponseDto>> TotalStoreRevenue(int userId)
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.TotalStoreRevenue(userId)
+        );
+    }
 
-    public async Task<decimal> MonthlyStoreRevenue() =>
-        await revenueReportsRepository.MonthlyStoreRevenue();
+    public async Task<Result<decimal, ErrorResponseDto>> MonthlyStoreRevenue(int userId)
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.MonthlyStoreRevenue(userId)
+        );
+    }
 
-    public async Task<decimal> TotalSessionRevenue() =>
-        await revenueReportsRepository.TotalSessionRevenue();
+    public async Task<Result<decimal, ErrorResponseDto>> TotalSessionRevenue(int userId)
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.TotalSessionRevenue(userId)
+        );
+    }
 
-    public async Task<decimal> MonthlySessionRevenue() =>
-        await revenueReportsRepository.MonthlySessionRevenue();
+    public async Task<Result<decimal, ErrorResponseDto>> MonthlySessionRevenue(int userId)
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.MonthlySessionRevenue(userId)
+        );
+    }
 
-    public async Task<decimal> TotalMembershipsRevenue() =>
-        await revenueReportsRepository.TotalActiveMembershipsRevenue();
+    public async Task<Result<decimal, ErrorResponseDto>> TotalMembershipsRevenue(
+        int userId
+    )
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.TotalMembershipsRevenue(userId)
+        );
+    }
 
-    public async Task<decimal> MonthlyMembershipsRevenue() =>
-        await revenueReportsRepository.MonthlyMembershipsRevenue();
+    public async Task<Result<decimal, ErrorResponseDto>> MonthlyMembershipsRevenue(
+        int userId
+    )
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.MonthlyMembershipsRevenue(userId)
+        );
+    }
 
-    public async Task<decimal> TotalActiveMembershipsRevenue() =>
-        await revenueReportsRepository.TotalActiveMembershipsRevenue();
+    public async Task<Result<decimal, ErrorResponseDto>> TotalActiveMembershipsRevenue(
+        int userId
+    )
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.TotalActiveMembershipsRevenue(userId)
+        );
+    }
 
-    public async Task<decimal> MonthlyActiveMembershipsRevenue() =>
-        await revenueReportsRepository.MonthlyActiveMembershipsRevenue();
+    public async Task<Result<decimal, ErrorResponseDto>> MonthlyActiveMembershipsRevenue(
+        int userId
+    )
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.MonthlyActiveMembershipsRevenue(
+                userId
+            )
+        );
+    }
 }

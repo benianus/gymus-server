@@ -1,10 +1,14 @@
+using System.Text.Json.Serialization;
+
 namespace gymus_server.GymusApp.Auth.Dtos.Responses;
 
 public record AuthResponseDto(
-    int UserId,
+    [property: JsonPropertyName("access_token")]
     string AccessToken,
+    [property: JsonPropertyName("refresh_token")]
     string RefreshToken,
     string Username,
     string Role,
-    long ExpiresAt
+    [property: JsonPropertyName("expires_in")]
+    long ExpiresIn
 );

@@ -1,27 +1,77 @@
+using gymus_server.Shared.Dtos;
+
 namespace gymus_server.GymusApp.Reports;
 
 public class SalesReportsService(SalesReportsRepository salesReportsRepository)
-    : ISalesReportsService {
-    public async Task<int> TotalSales() => await salesReportsRepository.TotalSales();
+    : ISalesReportsService
+{
+    public async Task<Result<int, ErrorResponseDto>> TotalSales(int userId)
+    {
+        return new Success<int>(
+            await salesReportsRepository.TotalSales(userId)
+        );
+    }
 
-    public async Task<int> MonthlySales() => await salesReportsRepository.MonthlySales();
+    public async Task<Result<int, ErrorResponseDto>> MonthlySales(int userId)
+    {
+        return new Success<int>(
+            await salesReportsRepository.MonthlySales(userId)
+        );
+    }
 
-    public async Task<int> TotalStoreSales() => await salesReportsRepository.TotalStoreSales();
+    public async Task<Result<int, ErrorResponseDto>> TotalStoreSales(int userId)
+    {
+        return new Success<int>(
+            await salesReportsRepository.TotalStoreSales(userId)
+        );
+    }
 
-    public async Task<int> MonthlyStoreSales() => await salesReportsRepository.MonthlyStoreSales();
+    public async Task<Result<int, ErrorResponseDto>> MonthlyStoreSales(int userId)
+    {
+        return new Success<int>(
+            await salesReportsRepository.MonthlyStoreSales(userId)
+        );
+    }
 
-    public async Task<int> TotalSessions() => await salesReportsRepository.TotalSessions();
+    public async Task<Result<int, ErrorResponseDto>> TotalSessions(int userId)
+    {
+        return new Success<int>(
+            await salesReportsRepository.TotalSessions(userId)
+        );
+    }
 
-    public async Task<int> MonthlySessions() => await salesReportsRepository.MonthlySessions();
+    public async Task<Result<int, ErrorResponseDto>> MonthlySessions(int userId)
+    {
+        return new Success<int>(
+            await salesReportsRepository.MonthlySessions(userId)
+        );
+    }
 
-    public async Task<int> TotalMemberships() => await salesReportsRepository.TotalMemberships();
+    public async Task<Result<int, ErrorResponseDto>> TotalMemberships(int userId)
+    {
+        return new Success<int>(
+            await salesReportsRepository.TotalMemberships(userId)
+        );
+    }
 
-    public async Task<int> MonthlyMemberships() =>
-        await salesReportsRepository.MonthlyMemberships();
+    public async Task<Result<int, ErrorResponseDto>> MonthlyMemberships(int userId)
+    {
+        return new Success<int>(
+            await salesReportsRepository.MonthlyMemberships(userId)
+        );
+    }
 
-    public async Task<int> TotalActiveMemberships() =>
-        await salesReportsRepository.TotalActiveMemberships();
+    public async Task<Result<int, ErrorResponseDto>> TotalActiveMemberships(int userId)
+    {
+        return new Success<int>(
+            await salesReportsRepository.TotalActiveMemberships(userId)
+        );
+    }
 
-    public async Task<int> MonthlyActiveMemberships() =>
-        await salesReportsRepository.MonthlyActiveMemberships();
+    public async Task<Result<int, ErrorResponseDto>> MonthlyActiveMemberships(int userId)
+    {
+        return new Success<int>(
+            await salesReportsRepository.MonthlyActiveMemberships(userId)
+        );
+    }
 }

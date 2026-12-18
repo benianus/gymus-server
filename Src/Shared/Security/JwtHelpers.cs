@@ -67,9 +67,9 @@ public class JwtHelpers(
         return user != null && expiration > DateTime.Now;
     }
 
-    public Claim[] GenerateClaims(User user) => [
-        new(nameof(Claims.UserId), user.Id.ToString()),
-        new(nameof(Claims.Username), user.Username),
-        new(nameof(Claims.Role), user.Role)
+    public Claim[] GenerateClaims(UserEntity userEntity) => [
+        new(nameof(Claims.UserId), userEntity.Id.ToString()),
+        new(nameof(Claims.Username), userEntity.Username),
+        new(nameof(Claims.Role), userEntity.Role)
     ];
 }

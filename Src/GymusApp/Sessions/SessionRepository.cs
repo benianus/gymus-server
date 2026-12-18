@@ -1,21 +1,17 @@
 using Dapper;
 using gymus_server.GymusApp.Sessions.Dtos.Requests;
-using gymus_server.GymusApp.Sessions.Dtos.Responses;
-using gymus_server.Shared.Dtos;
-using gymus_server.Shared.Utlis;
 using Npgsql;
 
 namespace gymus_server.GymusApp.Sessions.Repositories;
 
-public class SessionRepository(IConfiguration configuration) {
-    private string ConnectionString =>
-        configuration.GetConnectionString("DefaultConnection")
-     ?? throw new Exception("No connection string found");
-
-    public async Task<PagedResponse<ApiResponse<List<SessionResponseDto>>>> ViewSessions(
+public class SessionRepository(NpgsqlDataSource db)
+{
+    public async Task<List<SessionEntity>> ViewSessions(
         int page,
-        int pageSize
-    ) {
+        int pageSize,
+        int userId
+    )
+    {
         const string query = """
                              select
                                  sessions.id ,
@@ -26,42 +22,44 @@ public class SessionRepository(IConfiguration configuration) {
                              from sessions
                              join session_types
                              on sessions.session_type_id = session_types.id
+                             where created_by = @createdBy
                              order by sessions.id desc
                              limit @pageSize offset (@page - 1) * @pageSize;
                              """;
 
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = await db.OpenConnectionAsync();
 
         DefaultTypeMap.MatchNamesWithUnderscores = true;
 
-        var result = await connection.QueryAsync<Session>(query, new { pageSize, page });
-
-        var sessions = result.Select(session => session.ToDto()).ToList();
-        var totalItems = result.FirstOrDefault()?.TotalItems ?? 0;
-        var pagedResponse = Helpers.ToPagedResponse(page, pageSize, totalItems, sessions);
-
-        return pagedResponse;
+        return
+        [
+            .. await connection.QueryAsync<SessionEntity>(
+                query,
+                new { pageSize, page, createdBy = userId }
+            )
+        ];
     }
 
-    public async Task<int> RegisterSession(SessionRegisterRequestDto session) {
+    public async Task<int> RegisterSession(SessionRegisterRequestDto session, int userId)
+    {
         const string query = """
                                 insert into sessions (full_name, session_type_id, created_by) 
-                                values (@full_name, 
+                                values (@fullName, 
                                         (select session_types.id
                                          from session_types
-                                         where name = @session_type_name), 
-                                        @created_by)
+                                         where name = @sessionTypeName), 
+                                        @createdBy);
                              """;
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        var insertedId = await connection.ExecuteScalarAsync<int>(
+        return await connection.ExecuteAsync(
             query,
-            new {
-                full_name = session.FullName,
-                session_type_name = session.SessionTypeName,
-                created_by = 5
+            new
+            {
+                fullName = session.FullName,
+                sessionTypeName = session.SessionTypeName,
+                createdBy = userId
             }
         );
-        return insertedId;
     }
 }
