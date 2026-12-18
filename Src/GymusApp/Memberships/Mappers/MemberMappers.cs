@@ -1,20 +1,20 @@
-using gymus_server.GymusApp.Memberships.Dtos.Responses;
 using gymus_server.GymusApp.Memberships.Models;
+using gymus_server.Src.GymusApp.Memberships.Dtos.Responses;
 
 namespace gymus_server.GymusApp.Memberships;
 
 public static class MemberMappers
 {
-    public static MembersResponseDto ToDto(this Member member) => new(
+    public static MemberResponseDto ToDto(this Member member) => new(
         member.Id,
         member.FirstName,
         member.LastName,
         member.Email,
         member.PhoneNumber,
         member.Address,
-        member.Birthdate.Date,
+        member.Birthdate,
         member.PersonalPhoto,
-        member.EndDate.Date > DateTime.Now.Date,
+        member.EndDate,
         member.CreatedAt,
         member.UpdatedAt
     );

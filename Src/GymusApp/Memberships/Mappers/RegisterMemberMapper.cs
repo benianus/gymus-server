@@ -17,7 +17,7 @@ public static class RegisterMemberMapper
             Email = dto.Email,
             PhoneNumber = dto.PhoneNumber,
             Address = dto.Address,
-            BirthDate = dto.BirthDate,
+            BirthDate = dto.Birthdate,
             MedicalCertificate = files["medicalCertificate"],
             BirthCertificate = files["birthCertificate"],
             PersonalPhoto = files["personalPhoto"],

@@ -1,1 +1,0 @@
-namespace gymus_server.GymusApp.Memberships.Loggers;
