@@ -1,3 +1,3 @@
 namespace gymus_server.Shared.Dtos;
 
-public record ErrorReponseDto(string Message);
+public record ErrorResponseDto(string Message);

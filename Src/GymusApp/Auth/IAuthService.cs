@@ -4,13 +4,21 @@ using gymus_server.Shared.Dtos;
 
 namespace gymus_server.GymusApp.Auth;
 
-public interface IUserService
+public interface IAuthService
 {
-    Task<Result<AuthResponseDto, string>> Login(LoginRequestDto loginRequestDto);
-    Task<Result<AuthResponseDto, string>> Register(RegisterRequestDto registerRequestDto);
+    Task<Result<AuthResponseDto, ErrorResponseDto>> Login(
+        LoginRequestDto loginRequestDto
+    );
 
-    Task<Result<RefreshTokenResponseDto, string>> RefreshToken(
-        RefreshTokenRequestDto refreshTokenRequestDto);
+    Task<Result<AuthResponseDto, ErrorResponseDto>> Register(
+        RegisterRequestDto dto
+    );
 
-    Task<Result<string, string>> Logout(LogoutRequestDto logoutRequestDto);
+    Task<Result<RefreshTokenResponseDto, ErrorResponseDto>> RefreshToken(
+        RefreshTokenRequestDto refreshTokenRequestDto
+    );
+
+    Task<Result<string, ErrorResponseDto>> Logout(
+        LogoutRequestDto logoutRequestDto
+    );
 }

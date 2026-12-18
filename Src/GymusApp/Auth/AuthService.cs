@@ -2,23 +2,30 @@ using gymus_server.GymusApp.Auth.Dtos.Requests;
 using gymus_server.GymusApp.Auth.Dtos.Responses;
 using gymus_server.GymusApp.Auth.Models;
 using gymus_server.Shared.Dtos;
+using gymus_server.Shared.Enums;
 using gymus_server.Shared.Security;
 using static BCrypt.Net.BCrypt;
 
 namespace gymus_server.GymusApp.Auth;
 
-public class UserService(
+public class AuthService(
     UserRepository userRepository,
     JwtHelpers jwtHelpers,
     RefreshTokenRepository refreshTokenRepository,
-    ILogger<UserService> logger,
+    ILogger<AuthService> logger,
     IHttpContextAccessor httpContext
-) : IUserService
+) : IAuthService
 {
-    public async Task<Result<string, string>> Logout(LogoutRequestDto logoutRequestDto)
+    public async Task<Result<string, ErrorResponseDto>> Logout(
+        LogoutRequestDto logoutRequestDto
+    )
     {
-        var user = await userRepository.FindByUsername(logoutRequestDto.Username);
-        if (user == null) return new Error<string>("logout succeed");
+        var user =
+            await userRepository.FindByUsername(logoutRequestDto.Username);
+        if (user == null)
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto("logout succeed")
+            );
 
         var refreshToken = await refreshTokenRepository.FindByRefreshToken(
             logoutRequestDto.RefreshToken,
@@ -26,21 +33,35 @@ public class UserService(
         );
 
         if (refreshToken == null
-            || await refreshTokenRepository.RevokeRefreshToken(refreshToken.Token, user.Id) == 1)
-            return new Error<string>("logout succeed");
+            || await refreshTokenRepository.RevokeRefreshToken(
+                refreshToken.Token,
+                user.Id
+            )
+            <= 0)
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto("logout succeed")
+            );
 
         return new Success<string>("logout succeed");
     }
 
-    public async Task<Result<AuthResponseDto, string>> Login(LoginRequestDto loginRequestDto)
+    public async Task<Result<AuthResponseDto, ErrorResponseDto>> Login(
+        LoginRequestDto loginRequestDto
+    )
     {
-        var user = await userRepository.FindByUsername(loginRequestDto.Username);
+        var user =
+            await userRepository.FindByUsername(loginRequestDto.Username);
 
-        if (user == null) return new Error<string>("invalid credentials");
+        if (user == null)
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto(nameof(ErrorMessages.InvalidCredentials))
+            );
 
         // verify password
         if (!Verify(loginRequestDto.Password, user.Password))
-            return new Error<string>("invalid credentials");
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto(nameof(ErrorMessages.InvalidCredentials))
+            );
 
         var claims = jwtHelpers.GenerateClaims(user);
 
@@ -48,7 +69,8 @@ public class UserService(
          * generate refresh token & access token in each login
          */
         var accessToken = jwtHelpers.GenerateAccessToken(claims);
-        var refreshToken = Guid.NewGuid().ToString();
+        var refreshToken = Guid.NewGuid()
+            .ToString();
 
         /***
          * extract expiration time
@@ -58,8 +80,11 @@ public class UserService(
         /***
          * save refresh token in the database
          */
-        if (await refreshTokenRepository.SaveRefreshToken(refreshToken, user.Id) == null)
-            return new Error<string>("saving refresh token failed");
+        if (await refreshTokenRepository.SaveRefreshToken(refreshToken, user.Id)
+            == null)
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto("saving refresh token failed")
+            );
 
 
         return new Success<AuthResponseDto>(
@@ -73,17 +98,25 @@ public class UserService(
         );
     }
 
-    public async Task<Result<AuthResponseDto, string>> Register(
-        RegisterRequestDto registerRequestDto
+    public async Task<Result<AuthResponseDto, ErrorResponseDto>> Register(
+        RegisterRequestDto dto
     )
     {
         // hash the password
-        var hashedPassword = HashPassword(registerRequestDto.Password);
+        var hashedPassword = HashPassword(dto.Password);
 
         // register the user in db
-        var userEntity = registerRequestDto.ToEntity(hashedPassword);
-        var (user, refreshToken) = await userRepository.Create(userEntity);
-        if (user == null || refreshToken == null) return new Error<string>("registration failed");
+        var (user, refreshToken) = await userRepository.Create(
+            new CreateUserEntity
+            {
+                Username = dto.Username,
+                Password = hashedPassword
+            }
+        );
+        if (user == null || refreshToken == null)
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto("registration failed")
+            );
         var claims = jwtHelpers.GenerateClaims(user);
         var accessToken = jwtHelpers.GenerateAccessToken(claims);
         var expiresAt = jwtHelpers.ExtractExpiration(accessToken);
@@ -99,22 +132,34 @@ public class UserService(
         );
     }
 
-    public async Task<Result<RefreshTokenResponseDto, string>> RefreshToken(
-        RefreshTokenRequestDto refreshTokenRequestDto
-    )
+    public async Task<Result<RefreshTokenResponseDto, ErrorResponseDto>>
+        RefreshToken(
+            RefreshTokenRequestDto refreshTokenRequestDto
+        )
     {
-        var user = await userRepository.FindByUsername(refreshTokenRequestDto.Username);
-        if (user == null) return new Error<string>("user not found");
+        var user =
+            await userRepository.FindByUsername(
+                refreshTokenRequestDto.Username
+            );
+        if (user == null)
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto("user not found")
+            );
 
         var token = await refreshTokenRepository.FindByRefreshToken(
             refreshTokenRequestDto.RefreshToken,
             user.Id
         );
 
-        if (token == null) return new Error<string>("refresh token not found");
+        if (token == null)
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto("refresh token not found")
+            );
 
         if (token.RevokedAt != null || token.ExpiresAt < DateTime.Now)
-            return new Error<string>("Invalid refresh token");
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto("Invalid refresh token")
+            );
 
         var claims = jwtHelpers.GenerateClaims(user);
 

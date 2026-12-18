@@ -1,6 +1,6 @@
 namespace gymus_server.GymusApp.Sessions;
 
-public record Session(
+public record SessionEntity(
     int Id,
     string FullName,
     string SessionTypeName,

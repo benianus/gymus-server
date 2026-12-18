@@ -1,14 +1,23 @@
+using gymus_server.Shared.Dtos;
+
 namespace gymus_server.GymusApp.Reports;
 
-public interface IRevenueReportsService {
-    public Task<decimal> TotalRevenue();
-    public Task<decimal> MonthlyRevenue();
-    public Task<decimal> TotalStoreRevenue();
-    public Task<decimal> MonthlyStoreRevenue();
-    public Task<decimal> TotalSessionRevenue();
-    public Task<decimal> MonthlySessionRevenue();
-    public Task<decimal> TotalMembershipsRevenue();
-    public Task<decimal> MonthlyMembershipsRevenue();
-    public Task<decimal> TotalActiveMembershipsRevenue();
-    public Task<decimal> MonthlyActiveMembershipsRevenue();
+public interface IRevenueReportsService
+{
+    public Task<Result<decimal, ErrorResponseDto>> TotalRevenue(int userId);
+    public Task<Result<decimal, ErrorResponseDto>> MonthlyRevenue(int userId);
+    public Task<Result<decimal, ErrorResponseDto>> TotalStoreRevenue(int userId);
+    public Task<Result<decimal, ErrorResponseDto>> MonthlyStoreRevenue(int userId);
+    public Task<Result<decimal, ErrorResponseDto>> TotalSessionRevenue(int userId);
+    public Task<Result<decimal, ErrorResponseDto>> MonthlySessionRevenue(int userId);
+    public Task<Result<decimal, ErrorResponseDto>> TotalMembershipsRevenue(int userId);
+    public Task<Result<decimal, ErrorResponseDto>> MonthlyMembershipsRevenue(int userId);
+
+    public Task<Result<decimal, ErrorResponseDto>> TotalActiveMembershipsRevenue(
+        int userId
+    );
+
+    public Task<Result<decimal, ErrorResponseDto>> MonthlyActiveMembershipsRevenue(
+        int userId
+    );
 }

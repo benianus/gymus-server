@@ -1,6 +1,6 @@
 namespace gymus_server.GymusApp.Memberships.Models;
 
-public record Member(
+public record MemberEntity(
     int Id,
     string FirstName,
     string LastName,

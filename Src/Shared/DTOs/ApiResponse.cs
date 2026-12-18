@@ -1,22 +1,9 @@
+using System.Text.Json.Serialization;
+
 namespace gymus_server.Shared.Dtos;
 
-public record ApiResponse<T>
-{
-    public ApiResponse(T? data)
-    {
-        Data = data;
-        Status = "SUCCESS";
-        Errors = null;
-    }
+public union Result<TD, TE>(Success<TD>, Error<TE>);
 
-    public ApiResponse(List<string> errors)
-    {
-        Data = default;
-        Status = "ERROR";
-        Errors = errors;
-    }
+public record Success<TD>(TD Data);
 
-    public T? Data { get; set; }
-    public string Status { get; set; }
-    public List<string>? Errors { get; set; }
-}
+public record Error<TE>([property: JsonPropertyName("error")] TE Message);

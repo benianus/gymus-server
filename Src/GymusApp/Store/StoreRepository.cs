@@ -1,23 +1,20 @@
 using Dapper;
 using gymus_server.GymusApp.Store.Dtos.Requests;
 using gymus_server.GymusApp.Store.Dtos.Responses;
-using gymus_server.GymusApp.Store.Mappers;
 using gymus_server.GymusApp.Store.Models;
-using gymus_server.Shared.Dtos;
 using Npgsql;
 using static gymus_server.Shared.Utlis.Helpers;
 
 namespace gymus_server.GymusApp.Store;
 
-public class StoreRepository(IConfiguration configuration) {
-    private string ConnectionString =>
-        configuration.GetConnectionString("DefaultConnection")
-     ?? throw new Exception("No connection string found");
-
-    public async Task<PagedResponse<ApiResponse<List<ProductResponseDto>>>> ViewProducts(
+public class StoreRepository(NpgsqlDataSource db)
+{
+    public async Task<List<ProductEntity>> ViewProducts(
         int page,
-        int pageSize
-    ) {
+        int pageSize,
+        int userId
+    )
+    {
         const string query = """
                              select
                                  id,
@@ -31,100 +28,165 @@ public class StoreRepository(IConfiguration configuration) {
                                  updated_at,
                                  count(products.id) over () as total_items
                              from products
+                             where added_by = @userId
                              order by id desc
                              limit @pageSize
                              offset (@page - 1) * @pageSize;
                              """;
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        var result = await connection.QueryAsync<Product>(
-            query,
-            new { page, pageSize }
-        );
-        var products = result.Select(product => product.ToDto()).ToList();
-        var totalItems = result.FirstOrDefault().TotalItems;
-        var pagedResponse = ToPagedResponse(page, pageSize, totalItems, products);
-
-        return pagedResponse;
+        return
+        [
+            .. await connection.QueryAsync<ProductEntity>(
+                query,
+                new { page, pageSize, addedBy = userId }
+            )
+        ];
     }
 
-    public async Task<ProductResponseDto?> ViewProduct(int productId) {
+    public async Task<ProductResponseDto?> ViewProduct(
+        int productId,
+        int userId
+    )
+    {
         const string query = """
                              select
                                  id,
                                  product_name,
-                                 quantity,
-                                 price,
                                  product_image,
                                  product_description,
+                                 quantity,
+                                 price,
+                                 added_by,
                                  created_at,
                                  updated_at
                              from products where id = @productId
+                             and added_by = @userId
                              """;
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        return connection.Query<ProductResponseDto>(query, new { productId }).FirstOrDefault();
+        return await connection.QuerySingleOrDefaultAsync<ProductResponseDto?>(
+            query,
+            new { productId, userId }
+        );
     }
 
-    public async Task<int> AddNewProduct(Product dto) {
-        var insertedId = -1;
+    public async Task<int> AddNewProduct(ProductEntity dto, int userId)
+    {
         const string query = """
-                                insert into products (product_name, quantity, price, added_by, product_image, product_description) 
-                                values (@productName, @quantity, @price, @addedBy, @productImage, @productDescription)
+                                insert into products (product_name, quantity, 
+                                                      price, added_by, product_image,
+                                                      product_description, 
+                                                      created_at, updated_at) 
+                                values (@productName, @quantity, @price, @addedBy,
+                                        @productImage, @productDescription,
+                                        @createdAt, @updatedAt)
                                 returning id;
                              """;
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        try {
-            insertedId = connection.ExecuteScalar<int>(
+        try
+        {
+            return await connection.ExecuteScalarAsync<int>(
                 query,
-                new {
+                new
+                {
                     productName = dto.ProductName,
                     quantity = dto.Quantity,
                     price = dto.Price,
-                    addedBy = 5,
+                    addedBy = userId,
                     productImage = dto.ProductImage,
                     productDescription = dto.ProductDescription
                 }
             );
         }
-        catch (Exception e) {
+        catch (Exception e)
+        {
             DeleteFile(dto.ProductImage);
             Console.WriteLine(e.Message);
-            throw;
+            return 0;
         }
-
-        return insertedId;
     }
 
-    public async Task<int> RegisterNewSale(int productId, SaleRegisterRequestDto dto) {
+    public async Task<int> RegisterNewSale(
+        int productId,
+        int userId,
+        SaleRegisterRequestDto dto
+    )
+    {
         const string query = """
-                                select * from register_new_sale(
-                                _product_id := @productId, 
-                                _quantity := @quantity, 
-                                _total_price := @totalPrice, 
-                                _made_by := @madeBy) as inserted_id
+                                insert into sales(product_id, quantity, 
+                                                  total_price, made_by, 
+                                                  created_at, updated_at) 
+                                VALUES (@productId, @quantity, @totalPrice,
+                                        @madeBy, @createdAt, @updatedAt)
+                                returning id;
                              """;
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        var insertedId = connection.ExecuteScalar<int>(
+        return await connection.ExecuteScalarAsync<int>(
             query,
-            new { productId, quantity = dto.Quantity, totalPrice = dto.TotalPrice, madeBy = 5 }
+            new
+            {
+                productId, quantity = dto.Quantity, totalPrice = dto.TotalPrice,
+                madeBy = userId, createdAt = DateTime.Now,
+                updatedAt = DateTime.Now
+            }
         );
-        return insertedId;
     }
 
-    public async Task<int> DeleteProduct(int productId) => throw new NotImplementedException();
+    public async Task<int> DeleteProduct(int productId, int userId)
+    {
+        const string query = """
+                                delete from products
+                                where id = @productId and added_by = @userId;
+                             """;
 
-    public async Task<int> UpdateProduct(int productId, ProductUpdateRequestDto dto) =>
-        throw new NotImplementedException();
+        await using var connection = await db.OpenConnectionAsync();
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+        return await connection.ExecuteAsync(
+            query,
+            new { productId, userId }
+        );
+    }
 
-    public async Task<bool> IsUserOwnProduct(int productId, int userId) {
+    public async Task<int> UpdateProduct(
+        int productId,
+        int userId,
+        ProductUpdateRequestDto dto
+    )
+    {
+        const string query = """
+                             update products
+                             set product_name = @name, product_description = @description,
+                                 quantity = @quantity, price = @price, 
+                                 product_image = @image
+                             where id = @productId and added_by = @userId;
+                             """;
+        await using var connection = await db.OpenConnectionAsync();
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+        return await connection.ExecuteAsync(
+            query,
+            new
+            {
+                name = dto.ProductName, description = dto.ProductDescription,
+                quantity = dto.Quantity,
+                price = dto.Price, image = dto.ProductImage, productId, userId,
+                updatedAt = DateTime.Now
+            }
+        );
+    }
+
+    public async Task<bool> IsUserOwnProduct(int productId, int userId)
+    {
         const string query = """
                              select * from products where id = @productId and added_by = @userId
                              """;
 
-        await using var connection = new NpgsqlConnection(ConnectionString);
-        return await connection.ExecuteScalarAsync<bool>(query, new { productId, userId });
+        await using var connection = await db.OpenConnectionAsync();
+        return await connection.ExecuteScalarAsync<bool>(
+            query,
+            new { productId, userId }
+        );
     }
 }

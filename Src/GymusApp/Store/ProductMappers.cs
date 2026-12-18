@@ -5,7 +5,7 @@ using gymus_server.GymusApp.Store.Models;
 namespace gymus_server.GymusApp.Store.Mappers;
 
 public static class ProductMappers {
-    public static Product ToEntity(
+    public static ProductEntity ToEntity(
         this ProductCreateRequestDto dto,
         string productImageFilePath
     ) =>
@@ -17,7 +17,7 @@ public static class ProductMappers {
             Price = dto.Price
         };
 
-    public static ProductResponseDto ToDto(this Product entity) =>
+    public static ProductResponseDto ToDto(this ProductEntity entity) =>
         new(
             entity.Id,
             entity.ProductName,

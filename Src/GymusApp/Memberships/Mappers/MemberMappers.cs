@@ -5,17 +5,20 @@ namespace gymus_server.GymusApp.Memberships;
 
 public static class MemberMappers
 {
-    public static MemberResponseDto ToDto(this Member member) => new(
-        member.Id,
-        member.FirstName,
-        member.LastName,
-        member.Email,
-        member.PhoneNumber,
-        member.Address,
-        member.Birthdate,
-        member.PersonalPhoto,
-        member.EndDate,
-        member.CreatedAt,
-        member.UpdatedAt
-    );
+    public static MemberResponseDto ToDto(this MemberEntity memberEntity)
+    {
+        return new MemberResponseDto(
+            memberEntity.Id,
+            memberEntity.FirstName,
+            memberEntity.LastName,
+            memberEntity.Email,
+            memberEntity.PhoneNumber,
+            memberEntity.Address,
+            memberEntity.Birthdate,
+            memberEntity.PersonalPhoto,
+            memberEntity.EndDate,
+            memberEntity.CreatedAt,
+            memberEntity.UpdatedAt
+        );
+    }
 }

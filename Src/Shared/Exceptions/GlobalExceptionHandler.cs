@@ -29,7 +29,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         response.StatusCode = statusCode;
         response.ContentType = "application/json";
 
-        var result = new ApiResponse<List<string>>([exception.Message]);
+        var result = new Error<ErrorResponseDto>(new ErrorResponseDto(exception.Message));
 
         await response.WriteAsJsonAsync(result, cancellationToken);
 

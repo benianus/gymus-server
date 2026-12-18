@@ -1,63 +1,79 @@
 using Dapper;
 using gymus_server.GymusApp.Auth.Models;
+using gymus_server.Shared.Enums;
+using gymus_server.Src.Shared.Database.Data;
 using Npgsql;
 
 namespace gymus_server.GymusApp.Auth;
 
-public class UserRepository(IConfiguration configuration) {
-    private readonly string? _connectionString =
-        configuration.GetConnectionString("DefaultConnection")
-     ?? throw new Exception("Invalid connection string");
-
-    public async Task<User?> FindByUsername(string username) {
-        try {
-            const string query = "SELECT * FROM users where username = @username";
-            await using var connection = new NpgsqlConnection(_connectionString);
-            DefaultTypeMap.MatchNamesWithUnderscores = true;
-            await using var reader = await connection.ExecuteReaderAsync(query, new { username });
-            return await reader.ReadAsync()
-                ? new User {
-                    Id = reader.GetInt32(reader.GetOrdinal("id")),
-                    Username = reader.GetString(reader.GetOrdinal("username")),
-                    Password = reader.GetString(reader.GetOrdinal("password")),
-                    Role = reader.GetString(reader.GetOrdinal("role")),
-                    CreatedAt = reader.GetDateTime(reader.GetOrdinal("created_at")),
-                    UpdatedAt = reader.GetDateTime(reader.GetOrdinal("updated_at"))
-                }
-                : null;
-        }
-        catch (Exception e) {
-            Console.WriteLine(e);
-            throw;
-        }
+public class UserRepository(NpgsqlDataSource pgDb, GymusDbContext db)
+{
+    public async Task<UserEntity?> FindByUsername(string username)
+    {
+        const string query = """
+                             SELECT * FROM users where username = @username
+                             """;
+        await using var connection = await pgDb.OpenConnectionAsync();
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+        return await connection.QuerySingleOrDefaultAsync<UserEntity>(
+            query,
+            new { username }
+        );
     }
 
-    public async Task<User?> Create(User user) {
-        try {
-            const string query = """
-                                 INSERT INTO users (username, password)
-                                 VALUES (@username, @password)
-                                 RETURNING *;
-                                 """;
-            await using var connection = new NpgsqlConnection(_connectionString);
-            DefaultTypeMap.MatchNamesWithUnderscores = true;
-            await using var reader = await connection.ExecuteReaderAsync(
-                query,
-                new { username = user.Username, password = user.Password }
+    public async Task<(UserEntity?, string?)> Create(CreateUserEntity entity)
+    {
+        const string createUserQuery = """
+                                       insert into users (username, password, role, created_at, updated_at)  
+                                       values (@username, @password,  @role, @createdAt, @updatedAt)
+                                       returning *;
+                                       """;
+        const string saveRefreshTokenQuery = """
+                                             insert into refresh_tokens (token, created_at, updated_at, user_id, revoked_at, expires_at)
+                                             values (@token, @createdAt, @updatedAt, @userId, null, @expiresAt)
+                                             returning token;
+                                             """;
+
+        await using var connection = await pgDb.OpenConnectionAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+
+        try
+        {
+            var creatUserParams = new
+            {
+                username = entity.Username,
+                password = entity.Password,
+                role = nameof(Roles.Owner),
+                createdAt = DateTime.Now,
+                updatedAt = DateTime.Now
+            };
+            var createdUser = await connection.QuerySingleAsync<UserEntity>(
+                createUserQuery,
+                creatUserParams,
+                transaction
             );
 
-            return await reader.ReadAsync()
-                ? new User {
-                    Id = reader.GetInt32(reader.GetOrdinal("id")),
-                    Username = reader.GetString(reader.GetOrdinal("username")),
-                    Password = reader.GetString(reader.GetOrdinal("password")),
-                    Role = reader.GetString(reader.GetOrdinal("role")),
-                    CreatedAt = reader.GetDateTime(reader.GetOrdinal("created_at")),
-                    UpdatedAt = reader.GetDateTime(reader.GetOrdinal("updated_at"))
-                }
-                : null;
+            var createRefreshTokenParams = new
+            {
+                token = Guid.NewGuid().ToString(),
+                createdAt = DateTime.Now,
+                updatedAt = DateTime.Now,
+                userId = createdUser.Id,
+                expiresAt = DateTime.Now.AddDays(7)
+            };
+            var token = await connection.ExecuteScalarAsync<string>(
+                saveRefreshTokenQuery,
+                createRefreshTokenParams,
+                transaction
+            );
+
+            await transaction.CommitAsync();
+            return (createdUser, token);
         }
-        catch (Exception e) {
+        catch (Exception e)
+        {
+            await transaction.RollbackAsync();
             Console.WriteLine(e);
             throw;
         }

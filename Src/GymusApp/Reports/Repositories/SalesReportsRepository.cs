@@ -1,86 +1,148 @@
 using Dapper;
-using gymus_server.Shared.Infrastructures;
+using Npgsql;
 
 namespace gymus_server.GymusApp.Reports;
 
-public class SalesReportsRepository(IDbConnectionFactory connection) {
-    public async Task<int> TotalSales() {
+public class SalesReportsRepository(NpgsqlDataSource db)
+{
+    public async Task<int> TotalSales(int userId)
+    {
         const string query = """
-                                select total_sales from get_total_sales() as total_sales
+                                with memberships_total_sales as (select count(m.id) as memberships_result
+                                                              from memberships m
+                                                              where m.created_by = @userId),
+                                  sessions_total_sales as (select count(s.id) as sessions_result
+                                                           from sessions s
+                                                           where s.created_by = @userId),
+                                  store_total_sales as (select count(sa.id) as store_result
+                                                        from sales sa
+                                                        where sa.made_by = @userId)
+
+                                 select memberships_result + sessions_result + store_result as total_sales
+                                 from memberships_total_sales,
+                                      sessions_total_sales,
+                                      store_total_sales;
                              """;
-        using var conn = connection.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(query);
+        await using var conn = await db.OpenConnectionAsync();
+        return await conn.ExecuteScalarAsync<int>(query, userId);
     }
 
-    public async Task<int> MonthlySales() {
+    public async Task<int> MonthlySales(int userId)
+    {
         const string query = """
-                                select * from get_monthly_sales()
+                             with memberships_monthly_sales as (select count(m.id) as memberships_result
+                                                              from memberships m
+                                                              where m.created_by = @userId
+                                                                and extract(month from current_date) = extract(month from created_at)),
+                                  sessions_monthly_sales as (select count(s.id) as sessions_result
+                                                           from sessions s
+                                                           where s.created_by = @userId
+                                                             and extract(month from current_date) = extract(month from created_at)),
+                                  store_monthly_sales as (select count(sa.id) as store_result
+                                                        from sales sa
+                                                        where sa.made_by = @userId
+                                                          and extract(month from current_date) = extract(month from created_at))
+
+                             select memberships_result + sessions_result + store_result as total_sales
+                             from memberships_monthly_sales,
+                                  sessions_monthly_sales,
+                                  store_monthly_sales;
                              """;
-        using var conn = connection.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(query);
+        await using var conn = await db.OpenConnectionAsync();
+        return await conn.ExecuteScalarAsync<int>(query, userId);
     }
 
-    public async Task<int> TotalStoreSales() {
+    public async Task<int> TotalStoreSales(int userId)
+    {
         const string query = """
-                             select * from get_total_store_sales();
+                             select count(id) as store_result
+                             from sales
+                             where made_by = @userId
                              """;
-        using var conn = connection.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(query);
+        await using var conn = await db.OpenConnectionAsync();
+        return await conn.ExecuteScalarAsync<int>(query, userId);
     }
 
-    public async Task<int> MonthlyStoreSales() {
+    public async Task<int> MonthlyStoreSales(int userId)
+    {
         const string query = """
-                             select * from get_monthly_store_sales();
+                             select count(id) as store_result
+                             from sales
+                             where made_by = @userId
+                               and extract(month from current_date) = extract(month from created_at)
                              """;
-        using var conn = connection.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(query);
+        await using var conn = await db.OpenConnectionAsync();
+        return await conn.ExecuteScalarAsync<int>(query, userId);
     }
 
-    public async Task<int> TotalSessions() {
+    public async Task<int> TotalSessions(int userId)
+    {
         const string query = """
-                             select * from get_total_sessions_sales();
+                             select count(id) as sessions_result
+                             from sessions
+                             where created_by = @userId
                              """;
-        using var conn = connection.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(query);
+        await using var conn = await db.OpenConnectionAsync();
+        return await conn.ExecuteScalarAsync<int>(query, userId);
     }
 
-    public async Task<int> MonthlySessions() {
+    public async Task<int> MonthlySessions(int userId)
+    {
         const string query = """
-                             select * from get_monthly_sessions_sales();
+                             select count(id) as sessions_result
+                             from sessions
+                             where created_by = @userId
+                               and extract(month from current_date) = extract(month from created_at)
                              """;
-        using var conn = connection.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(query);
+        await using var conn = await db.OpenConnectionAsync();
+        return await conn.ExecuteScalarAsync<int>(query, userId);
     }
 
-    public async Task<int> TotalMemberships() {
+    public async Task<int> TotalMemberships(int userId)
+    {
         const string query = """
-                             select * from get_total_memberships_sales();
+                             select count(id) as memberships_result
+                             from memberships
+                             where created_by = @userId;
                              """;
-        using var conn = connection.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(query);
+        await using var conn = await db.OpenConnectionAsync();
+        return await conn.ExecuteScalarAsync<int>(query, userId);
     }
 
-    public async Task<int> MonthlyMemberships() {
+    public async Task<int> MonthlyMemberships(int userId)
+    {
         const string query = """
-                             select * from get_monthly_memberships_sales();
+                             select count(id) as memberships_result
+                             from memberships
+                             where created_by = @userId
+                               and extract(month from current_date) = extract(month from created_at);
                              """;
-        using var conn = connection.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(query);
+        await using var conn = await db.OpenConnectionAsync();
+        return await conn.ExecuteScalarAsync<int>(query, userId);
     }
 
-    public async Task<int> TotalActiveMemberships() {
+    public async Task<int> TotalActiveMemberships(int userId)
+    {
         const string query = """
-                             select * from get_total_active_memberships_sales();
+                             select count(id) as memberships_result
+                             from memberships
+                             where created_by = @userId
+                             and end_date > current_date;
                              """;
-        using var conn = connection.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(query);
+        await using var conn = await db.OpenConnectionAsync();
+        return await conn.ExecuteScalarAsync<int>(query, userId);
     }
 
-    public async Task<int> MonthlyActiveMemberships() {
+    public async Task<int> MonthlyActiveMemberships(int userId)
+    {
         const string query = """
-                             select * from get_monthly_active_memberships_sales();
+                             select count(id) as memberships_result
+                             from memberships
+                             where created_by = @userId
+                             and end_date > current_date
+                               and extract(month from current_date) = extract(month from created_at);
                              """;
-        using var conn = connection.CreateConnection();
-        return await conn.ExecuteScalarAsync<int>(query);
+        await using var conn = await db.OpenConnectionAsync();
+        return await conn.ExecuteScalarAsync<int>(query, userId);
     }
 }

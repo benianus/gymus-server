@@ -1,6 +1,6 @@
 namespace gymus_server.Shared.Enums;
 
-public enum FileNames
+public enum FilesNames
 {
     MedicalCertificate,
     BirthCertificate,

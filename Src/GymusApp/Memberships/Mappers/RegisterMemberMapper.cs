@@ -1,27 +1,28 @@
 using gymus_server.GymusApp.Memberships.Dtos.Requests;
 using gymus_server.GymusApp.Memberships.Models;
+using gymus_server.Shared.Enums;
 
 namespace gymus_server.GymusApp.Memberships.Mappers;
 
 public static class RegisterMemberMapper
 {
-    public static RegisterMember ToEntity(
+    public static RegisterMemberEntity ToEntity(
         this RegisterMemberRequestDto dto,
-        Dictionary<string, string> files
+        Dictionary<FilesNames, string> files
     )
     {
-        return new RegisterMember
+        return new RegisterMemberEntity
         {
             FirstName = dto.FirstName,
             LastName = dto.LastName,
             Email = dto.Email,
             PhoneNumber = dto.PhoneNumber,
             Address = dto.Address,
-            BirthDate = dto.Birthdate,
-            MedicalCertificate = files["medicalCertificate"],
-            BirthCertificate = files["birthCertificate"],
-            PersonalPhoto = files["personalPhoto"],
-            ParentalAuthorization = files["parentalAuthorization"],
+            Birthdate = dto.Birthdate,
+            MedicalCertificate = files[FilesNames.MedicalCertificate],
+            BirthCertificate = files[FilesNames.BirthCertificate],
+            PersonalPhoto = files[FilesNames.PersonalPhoto],
+            ParentalAuthorization = files[FilesNames.ParentalAuthorization],
             MembershipType = dto.MembershipType
         };
     }

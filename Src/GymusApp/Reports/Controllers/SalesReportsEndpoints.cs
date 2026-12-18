@@ -1,4 +1,5 @@
 using gymus_server.Shared.Dtos;
+using gymus_server.Shared.Utlis;
 using Microsoft.AspNetCore.Authorization;
 
 namespace gymus_server.GymusApp.Reports;
@@ -35,67 +36,193 @@ public static class SalesReportsEndpoints
         }
     }
 
-    private static async Task<IResult> GetTotalSales(ISalesReportsService salesReportsService)
+    private static async Task<IResult> GetTotalSales(
+        ISalesReportsService salesReportsService,
+        HttpContext context
+    )
     {
-        return Results.Ok(new Success<int>(await salesReportsService.TotalSales()));
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        return await salesReportsService.TotalSales(activeUserId) switch
+        {
+            Success<int> success => Results.Ok(success),
+            Error<ErrorResponseDto> error => Results.InternalServerError(error)
+        };
     }
 
-    private static async Task<IResult> GetMonthlySales(ISalesReportsService salesReportsService)
+    private static async Task<IResult> GetMonthlySales(
+        ISalesReportsService salesReportsService,
+        HttpContext context
+    )
     {
-        return Results.Ok(new Success<int>(await salesReportsService.MonthlySales()));
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        return await salesReportsService.MonthlySales(activeUserId) switch
+        {
+            Success<int> success => Results.Ok(success),
+            Error<ErrorResponseDto> error => Results.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> GetTotalStoreSales(
-        ISalesReportsService salesReportsService
+        ISalesReportsService salesReportsService,
+        HttpContext context
     )
     {
-        return Results.Ok(new Success<int>(await salesReportsService.TotalStoreSales()));
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        return await salesReportsService.TotalStoreSales(activeUserId) switch
+        {
+            Success<int> success => Results.Ok(success),
+            Error<ErrorResponseDto> error => Results.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> GetMonthlyStoreSales(
-        ISalesReportsService salesReportsService
+        ISalesReportsService salesReportsService,
+        HttpContext context
     )
     {
-        return Results.Ok(new Success<int>(await salesReportsService.MonthlyStoreSales()));
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        return await salesReportsService.MonthlyStoreSales(activeUserId) switch
+        {
+            Success<int> success => Results.Ok(success),
+            Error<ErrorResponseDto> error => Results.InternalServerError(error)
+        };
     }
 
-    private static async Task<IResult> GetTotalSessions(ISalesReportsService salesReportsService)
+    private static async Task<IResult> GetTotalSessions(
+        ISalesReportsService salesReportsService,
+        HttpContext context
+    )
     {
-        return Results.Ok(new Success<int>(await salesReportsService.TotalSessions()));
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        return await salesReportsService.TotalSessions(activeUserId) switch
+        {
+            Success<int> success => Results.Ok(success),
+            Error<ErrorResponseDto> error => Results.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> GetMonthlySessions(
-        ISalesReportsService salesReportsService
+        ISalesReportsService salesReportsService,
+        HttpContext context
     )
     {
-        return Results.Ok(new Success<int>(await salesReportsService.MonthlySessions()));
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        return await salesReportsService.MonthlySessions(activeUserId) switch
+        {
+            Success<int> success => Results.Ok(success),
+            Error<ErrorResponseDto> error => Results.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> GetTotalMemberships(
-        ISalesReportsService salesReportsService
+        ISalesReportsService salesReportsService,
+        HttpContext context
     )
     {
-        return Results.Ok(new Success<int>(await salesReportsService.TotalMemberships()));
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        return await salesReportsService.TotalMemberships(activeUserId) switch
+        {
+            Success<int> success => Results.Ok(success),
+            Error<ErrorResponseDto> error => Results.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> GetMonthlyMemberships(
-        ISalesReportsService salesReportsService
+        ISalesReportsService salesReportsService,
+        HttpContext context
     )
     {
-        return Results.Ok(new Success<int>(await salesReportsService.MonthlyMemberships()));
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        return await salesReportsService.MonthlyMemberships(activeUserId) switch
+        {
+            Success<int> success => Results.Ok(success),
+            Error<ErrorResponseDto> error => Results.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> GetTotalActiveMemberships(
-        ISalesReportsService salesReportsService
+        ISalesReportsService salesReportsService,
+        HttpContext context
     )
     {
-        return Results.Ok(new Success<int>(await salesReportsService.TotalActiveMemberships()));
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        return await salesReportsService.TotalActiveMemberships(activeUserId) switch
+        {
+            Success<int> success => Results.Ok(success),
+            Error<ErrorResponseDto> error => Results.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> GetMonthlyActiveMemberships(
-        ISalesReportsService salesReportsService
+        ISalesReportsService salesReportsService,
+        HttpContext context
     )
     {
-        return Results.Ok(new Success<int>(await salesReportsService.MonthlyActiveMemberships()));
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        return await salesReportsService.MonthlyActiveMemberships(activeUserId) switch
+        {
+            Success<int> success => Results.Ok(success),
+            Error<ErrorResponseDto> error => Results.InternalServerError(error)
+        };
     }
 }

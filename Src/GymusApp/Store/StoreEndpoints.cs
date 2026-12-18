@@ -2,6 +2,7 @@ using FluentValidation;
 using gymus_server.GymusApp.Store.Dtos.Requests;
 using gymus_server.GymusApp.Store.Dtos.Responses;
 using gymus_server.Shared.Dtos;
+using gymus_server.Shared.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using static gymus_server.Shared.Utlis.Helpers;
@@ -24,42 +25,75 @@ public static class StoreEndpoints
                 .Produces(StatusCodes.Status500InternalServerError);
 
             group.MapGet("{productId}", ViewProduct)
-                .RequireAuthorization(new AuthorizeAttribute { Roles = "Owner, Employee" })
+                .RequireAuthorization(
+                    new AuthorizeAttribute { Roles = "Owner, Employee" }
+                )
                 .Produces(StatusCodes.Status200OK)
                 .Produces(StatusCodes.Status404NotFound)
                 .Produces(StatusCodes.Status400BadRequest)
                 .Produces(StatusCodes.Status500InternalServerError);
 
             group.MapPost("", AddNewProduct)
-                .RequireAuthorization(new AuthorizeAttribute { Roles = "Owner" })
+                .RequireAuthorization(
+                    new AuthorizeAttribute { Roles = "Owner" }
+                )
                 .Produces(StatusCodes.Status201Created)
                 .Produces(StatusCodes.Status400BadRequest)
                 .Produces(StatusCodes.Status500InternalServerError)
                 .Produces(StatusCodes.Status409Conflict);
 
             group.MapPost("{productId}/sales", RegisterNewSale)
-                .RequireAuthorization(new AuthorizeAttribute { Roles = "Owner, Employee" })
+                .RequireAuthorization(
+                    new AuthorizeAttribute { Roles = "Owner, Employee" }
+                )
                 .Produces(StatusCodes.Status201Created)
                 .Produces(StatusCodes.Status400BadRequest)
                 .Produces(StatusCodes.Status500InternalServerError)
                 .Produces(StatusCodes.Status409Conflict);
 
             group.MapDelete("{productId}", DeleteProduct)
-                .RequireAuthorization(new AuthorizeAttribute { Roles = "Owner" });
+                .RequireAuthorization(
+                    new AuthorizeAttribute { Roles = "Owner" }
+                );
 
             group.MapPut("{productId}", UpdateProduct)
-                .RequireAuthorization(new AuthorizeAttribute { Roles = "Owner" });
+                .RequireAuthorization(
+                    new AuthorizeAttribute { Roles = "Owner" }
+                );
         }
     }
 
     private static async Task<IResult> ViewProducts(
         IStoreService storeService,
+        HttpContext httpContext,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 9
     )
     {
-        var pagedResponse = await storeService.ViewProducts(page, pageSize);
-        return Results.Ok(pagedResponse);
+        /*
+         * get authenticated user
+         */
+        var activeUserId = GetActiveUserId(httpContext);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+
+        /*
+         * call service layer
+         */
+        var result = await storeService.ViewProducts(
+            page,
+            pageSize,
+            activeUserId
+        );
+        return result switch
+        {
+            Success<PagedResponse<List<ProductResponseDto>>> success =>
+                TypedResults.Ok(success),
+            Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> ViewProduct(
@@ -69,21 +103,90 @@ public static class StoreEndpoints
         HttpContext httpContext
     )
     {
-        await authorizationService.AuthorizeAsync(httpContext.User, productId, "StoreOwner");
+        /*
+         * get authenticated user
+         */
+        var activeUserId = GetActiveUserId(httpContext);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+        /*
+         *
+         */
         if (IsIdValid(productId)) Results.BadRequest("Invalid product id");
-        var product = await storeService.ViewProduct(productId);
-        return Results.Ok(new ApiResponse<ProductResponseDto>(product));
+        /*
+         *
+         */
+        var authorizationResult = await authorizationService.AuthorizeAsync(
+            httpContext.User,
+            productId,
+            nameof(AuthorizationPolicies.StoreOwner)
+        );
+        if (!authorizationResult.Succeeded)
+        {
+            var errors = authorizationResult.Failure
+                             .FailureReasons
+                             .Select(e => e.Message)
+                             .ToString()
+                         ?? nameof(ErrorMessages.UnknownError);
+            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+        }
+
+        /*
+         *
+         */
+        var result = await storeService.ViewProduct(productId, activeUserId);
+        return result switch
+        {
+            Success<ProductResponseDto> success => TypedResults.Ok(success),
+            Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> AddNewProduct(
         [FromForm] ProductCreateRequestDto dto,
         IStoreService storeService,
-        IValidator<ProductCreateRequestDto> createProductRequestValidator
+        IValidator<ProductCreateRequestDto> createProductRequestValidator,
+        HttpContext context
     )
     {
-        await createProductRequestValidator.ValidateAndThrowAsync(dto);
-        await storeService.AddNewProduct(dto);
-        return Results.StatusCode(StatusCodes.Status201Created);
+        /*
+         * get authenticated user
+         */
+        var activeUserId = GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+        /*
+         *
+         */
+        var validationResult =
+            await createProductRequestValidator.ValidateAsync(dto);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .Select(error => error.ErrorMessage)
+                .ToList();
+
+            return TypedResults.BadRequest(errors);
+        }
+
+        /*
+         *
+         */
+        var result = await storeService.AddNewProduct(dto, activeUserId);
+        return result switch
+        {
+            Success<string> success => TypedResults.Json(
+                success,
+                statusCode: StatusCodes.Status201Created
+            ),
+            Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> RegisterNewSale(
@@ -95,20 +198,118 @@ public static class StoreEndpoints
         HttpContext httpContext
     )
     {
-        await authorizationService.AuthorizeAsync(httpContext.User, productId, "StoreOwner");
-        await registerSaleRequestValidator.ValidateAndThrowAsync(dto);
-        await storeService.RegisterNewSale(productId, dto);
-        return Results.StatusCode(StatusCodes.Status201Created);
+        /*
+         * get authenticated user
+         */
+        var activeUserId = GetActiveUserId(httpContext);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+        /*
+         *
+         */
+        var authorizationResult = await authorizationService.AuthorizeAsync(
+            httpContext.User,
+            productId,
+            nameof(AuthorizationPolicies.StoreOwner)
+        );
+        if (!authorizationResult.Succeeded)
+        {
+            var errors =
+                authorizationResult.Failure
+                    .FailureReasons
+                    .Select(e => e.Message
+                    )
+                    .ToString()
+                ?? nameof(ErrorMessages.UnknownError);
+
+            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+        }
+
+        /*
+         *
+         */
+        var validationResult =
+            await registerSaleRequestValidator.ValidateAsync(dto);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                             .Select(error => error.ErrorMessage)
+                             .ToString()
+                         ?? nameof(ErrorMessages.UnknownError);
+
+            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+        }
+
+        /*
+         *
+         */
+        var result = await storeService.RegisterNewSale(
+            productId,
+            activeUserId,
+            dto
+        );
+        return result switch
+        {
+            Success<string> success => TypedResults.Json(
+                success,
+                statusCode: StatusCodes.Status201Created
+            ),
+            Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> DeleteProduct(
         [FromRoute] int productId,
         IAuthorizationService authorizationService,
+        IStoreService storeService,
         HttpContext httpContext
     )
     {
-        await authorizationService.AuthorizeAsync(httpContext.User, productId, "StoreOwner");
-        return Results.NoContent();
+        /*
+         * get authenticated user
+         */
+        var activeUserId = GetActiveUserId(httpContext);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+        /*
+         *
+         */
+        var authorizationResult = await authorizationService.AuthorizeAsync(
+            httpContext.User,
+            productId,
+            nameof(AuthorizationPolicies.StoreOwner)
+        );
+        if (!authorizationResult.Succeeded)
+        {
+            var errors =
+                authorizationResult.Failure
+                    .FailureReasons
+                    .Select(e => e.Message
+                    )
+                    .ToString()
+                ?? nameof(ErrorMessages.UnknownError);
+
+            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+        }
+
+        /*
+         *
+         */
+        var result = await storeService.DeleteProduct(productId, activeUserId);
+        return result switch
+        {
+            Success<string> success => TypedResults.Json(
+                success,
+                statusCode: StatusCodes.Status204NoContent
+            ),
+            Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
+        };
     }
 
     private static async Task<IResult> UpdateProduct(
@@ -120,9 +321,62 @@ public static class StoreEndpoints
         HttpContext httpContext
     )
     {
-        await authorizationService.AuthorizeAsync(httpContext.User, productId, "StoreOwner");
-        await updateProductRequestValidator.ValidateAndThrowAsync(dto);
-        await storeService.UpdateProduct(productId, dto);
-        return Results.NoContent();
+        /*
+         * get authenticated user
+         */
+        var activeUserId = GetActiveUserId(httpContext);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+        /*
+         *
+         */
+        var authorizationResult = await authorizationService.AuthorizeAsync(
+            httpContext.User,
+            productId,
+            nameof(AuthorizationPolicies.StoreOwner)
+        );
+        if (!authorizationResult.Succeeded)
+        {
+            var errors =
+                authorizationResult.Failure
+                    .FailureReasons
+                    .Select(e => e.Message
+                    )
+                    .ToString()
+                ?? nameof(ErrorMessages.UnknownError);
+
+            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+        }
+
+        /*
+         *
+         */
+        var validationResult =
+            await updateProductRequestValidator.ValidateAsync(dto);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                             .Select(e => e.ErrorMessage)
+                             .ToString()
+                         ?? nameof(ErrorMessages.UnknownError);
+
+            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+        }
+
+        /*
+         *
+         */
+        var result = await storeService.DeleteProduct(productId, activeUserId);
+        return result switch
+        {
+            Success<string> success => TypedResults.Json(
+                success,
+                statusCode: StatusCodes.Status204NoContent
+            ),
+            Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
+        };
     }
 }

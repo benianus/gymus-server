@@ -1,6 +1,6 @@
 namespace gymus_server.GymusApp.Store.Models;
 
-public class Sale
+public class SaleEntity
 {
     public int Id { get; set; }
     public int ProductId { get; set; }
