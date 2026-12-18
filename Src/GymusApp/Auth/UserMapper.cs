@@ -5,10 +5,10 @@ namespace gymus_server.GymusApp.Auth;
 
 public static class UserMapper {
     extension(RegisterRequestDto dto) {
-        public User ToEntity() =>
+        public UserEntity ToEntity() =>
             new() { Username = dto.Username, Password = dto.Password };
 
-        public User ToEntity(string hashedPassword) =>
+        public UserEntity ToEntity(string hashedPassword) =>
             new() { Username = dto.Username, Password = hashedPassword };
     }
 }

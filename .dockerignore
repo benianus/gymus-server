@@ -1,0 +1,5 @@
+appsettings.json
+appsettings.Development.json
+.env
+wwwroot
+.idea

@@ -148,15 +148,14 @@ URL to access available endpoints.
 
 #### Security:
 
-1. [ ] HTTPS
-2. [ ] CORS
-3. [ ] JWT Authentication
-4. [ ] Role-Based Authorization
-5. [ ] Ownership policies
-6. [ ] Refresh token & Logout
-7. [ ] Rate limiting
-8. [ ] Logging & Auditing
-9. [ ] Password Hashing
+1. [x] HTTPS
+2. [x] CORS
+3. [x] JWT Authentication
+4. [x] Role-Based Authorization
+5. [x] Ownership policies
+6. [x] Refresh token & Logout
+7. [x] Rate limiting
+8. [x] Logging & Auditing
 
 ## Useful commands
 

@@ -1,14 +1,33 @@
+using System.Security.Claims;
+using gymus_server.GymusApp.Memberships.Dtos.Requests;
 using gymus_server.Shared.Dtos;
+using gymus_server.Shared.Enums;
 
 namespace gymus_server.Shared.Utlis;
 
-public static class Helpers {
+public static class Helpers
+{
+    /**
+     * <summary>Get the active authenticated user from claims principle</summary>
+     * <param name="context">The HttpContext of the actual Request</param>
+     * <returns>return the user id, 0 of the id is null</returns>
+     */
+    public static int GetActiveUserId(HttpContext context)
+    {
+        return Convert.ToInt32(
+            context.User.FindFirstValue(nameof(Claims.UserId)) ?? "0"
+        );
+    }
+
     /**
      * <summary>Check if the comes from client side is valid</summary>
      * <param name="id">Id comes from url path parameter</param>
      * <returns>returns true if the id is valid, otherwise return false</returns>
      */
-    public static bool IsIdValid(int id) => int.IsNegative(id) || id == 0;
+    public static bool IsIdValid(int id)
+    {
+        return int.IsNegative(id) || id == 0;
+    }
 
     /**
      * <summary>upload file comes from multipart form-data request to wwwroot folder.</summary>
@@ -17,7 +36,8 @@ public static class Helpers {
      * <param name="file">the file uploaded</param>
      * <returns>returns the relative path of the file</returns>
      */
-    public static async Task<string?> UploadFile(IFormFile? file) {
+    public static async Task<string?> UploadFile(IFormFile? file)
+    {
         if (file == null) return null;
         /***
          * validate the length of the file
@@ -60,12 +80,71 @@ public static class Helpers {
         return relativePath;
     }
 
+    /**
+     * <summary>
+     *     an overload for upload function to check whether the file exists
+     *     while updating member documents
+     * </summary>
+     */
+    public static async Task<string?> UploadFile(IFormFile? file, string oldName)
+    {
+        if (file == null) return null;
+        /***
+         * validate the length of the file
+         * if 0 throw exception that is empty
+         */
+        if (file.Length == 0) throw new Exception("File is empty");
+
+        /***
+         * validate the size of the file
+         * if exceed throw exception that that is exceeded
+         */
+
+        if (file.Length > 1024 * 512) throw new Exception("File is more than 5 mb");
+
+        /***
+         *
+         */
+        var uploadFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Uploads");
+
+        /*
+         * create the directory if not existed
+         */
+        if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
+
+        /*
+         * delete the file if already exists
+         */
+        if (File.Exists(Path.Combine(uploadFolder, oldName)))
+            File.Delete(Path.Combine(uploadFolder, oldName));
+        /***
+         * validate the extensions allowed
+         */
+        var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".pdf" };
+        var fileExtension = Path.GetExtension(file.FileName).ToLower();
+
+        if (!allowedExtensions.Contains(fileExtension))
+            throw new Exception("invalid file extension, try [.jpg, .jpeg, .png,.pdf]");
+
+        var fileName = $"{Guid.NewGuid()}{fileExtension}";
+        var filePath = Path.Combine(uploadFolder, fileName);
+
+        var stream = new FileStream(filePath, FileMode.Create);
+        await file.CopyToAsync(stream);
+        await stream.DisposeAsync();
+        stream.Close();
+
+        var relativePath = Path.Combine("/Uploads/", fileName);
+        return relativePath;
+    }
+
     /// <summary>
     ///     delete file from the uploads folder in wwwroot directory
     /// </summary>
     /// <param name="filePath">the relative file path</param>
     /// <remarks>don't add wwwroot to the file path, it will be added automatically in the function</remarks>
-    public static void DeleteFile(string filePath) {
+    public static void DeleteFile(string filePath)
+    {
         var path = Path.Combine(
             Directory.GetCurrentDirectory(),
             "wwwroot",
@@ -85,24 +164,52 @@ public static class Helpers {
      * <param name="value">data comes from database</param>
      * <returns>return paged response object</returns>
      */
-    public static PagedResponse<ApiResponse<List<T>>> ToPagedResponse<T>(
+    public static PagedResponse<T> ToPagedResponse<T>(
         int pageNumber,
         int pageSize,
         long totalItems,
-        List<T> value
-    ) {
-        var data = new ApiResponse<List<T>>(value);
+        T value
+    )
+    {
+        var content = value;
         var totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
         var hasNextPage = pageNumber < totalPages;
         var hasPreviousPage = pageNumber > 1;
 
-        return new PagedResponse<ApiResponse<List<T>>>(
-            data,
+        return new PagedResponse<T>(
+            content,
             pageSize,
             totalItems,
             totalPages,
             hasNextPage,
             hasPreviousPage
         );
+    }
+
+    public static async Task<Dictionary<FilesNames, string?>> UploadFiles(
+        RegisterMemberRequestDto dto
+    )
+    {
+        var birthCertificate = await UploadFile(dto.BirthCertificate);
+        var medicalCertificate = await UploadFile(dto.MedicalCertificate);
+        var personalPhoto = await UploadFile(dto.PersonalPhoto);
+        var parentalAuthorization = await UploadFile(dto.ParentalAuthorization);
+
+        return new Dictionary<FilesNames, string?>
+        {
+            {
+                FilesNames.BirthCertificate,
+                birthCertificate ?? throw new Exception("birthCertificate should not be null")
+            },
+            {
+                FilesNames.MedicalCertificate,
+                medicalCertificate ?? throw new Exception("medicalCertificate should not be null")
+            },
+            {
+                FilesNames.PersonalPhoto,
+                personalPhoto ?? throw new Exception("personalPhoto should not null")
+            },
+            { FilesNames.ParentalAuthorization, parentalAuthorization }
+        };
     }
 }
