@@ -2,11 +2,12 @@ using Dapper;
 using gymus_server.GymusApp.Auth.Models;
 using gymus_server.Shared.Enums;
 using gymus_server.Src.Shared.Database.Data;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace gymus_server.GymusApp.Auth;
 
-public class UserRepository(NpgsqlDataSource pgDb, GymusDbContext db)
+public class UserRepository(NpgsqlDataSource pgDb)
 {
     public async Task<UserEntity?> FindByUsername(string username)
     {
@@ -19,6 +20,20 @@ public class UserRepository(NpgsqlDataSource pgDb, GymusDbContext db)
             query,
             new { username }
         );
+
+        // return await db.Users
+        //     .Where(user => user.Username == username)
+        //     .Select(user => new UserEntity
+        //         {
+        //             Id = user.Id,
+        //             Username = user.Username,
+        //             Password = user.Password,
+        //             Role = user.Role,
+        //             CreatedAt = user.CreatedAt,
+        //             UpdatedAt = user.UpdatedAt
+        //         }
+        //     )
+        //     .FirstOrDefaultAsync();
     }
 
     public async Task<(UserEntity?, string?)> Create(CreateUserEntity entity)

@@ -14,7 +14,6 @@ using gymus_server.Src.Shared.Database.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.IdentityModel.Tokens;
-using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,14 +36,17 @@ builder.Services.AddProblemDetails();
 /***
  * security layers
  */
-builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(
-        sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")
-        ?? throw new Exception("connection string not found")
-    )
-);
-
-builder.Services.AddDbContext<GymusDbContext>();
-
+// builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(
+//         sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")
+//         ?? throw new Exception("connection string not found")
+//     )
+// );
+//
+// builder.Services.AddDbContext<GymusDbContext>(sp => sp.UseNpgsql(
+//         builder.Configuration.GetConnectionString("DefaultConnection")
+//     )
+// );
+builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddCors(corsOptions =>
     {
         corsOptions.AddPolicy(
