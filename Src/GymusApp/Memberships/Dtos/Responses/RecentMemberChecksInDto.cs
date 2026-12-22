@@ -1,13 +1,18 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 
 namespace gymus_server.Src.GymusApp.Memberships.Dtos.Responses;
 
 public record RecentMemberChecksInDto(
     int Id,
-    [JsonProperty("first_name")] string FirstName,
-    [JsonProperty("last_name")] string LastName,
-    [JsonProperty("personal_photo")] string PersonalPhoto,
-    [JsonProperty("membership_type")] string MembershipType,
+    [property: JsonPropertyName("first_name")]
+    string FirstName,
+    [property: JsonPropertyName("last_name")]
+    string LastName,
+    [property: JsonPropertyName("personal_photo")]
+    string PersonalPhoto,
+    [property: JsonPropertyName("membership_type")]
+    string MembershipType,
     bool Status,
-    [JsonProperty("checked_in_at")] DateTime CheckedInAt
+    [property: JsonPropertyName("checked_in_at")]
+    DateTime CheckedInAt
 );

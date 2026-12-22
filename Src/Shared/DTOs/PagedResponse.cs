@@ -1,15 +1,17 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 
 namespace gymus_server.Shared.Dtos;
 
 public record PagedResponse<T>(
     T Content,
-    [property: JsonProperty("page_size")] int PageSize,
-    [property: JsonProperty("total_items")]
+    [property: JsonPropertyName("page_size")]
+    int PageSize,
+    [property: JsonPropertyName("total_items")]
     long TotalItems,
-    [property: JsonProperty("total_pages")]
+    [property: JsonPropertyName("total_pages")]
     int TotalPages,
-    [property: JsonProperty("has_next")] bool HasNext,
-    [property: JsonProperty("has_previous")]
+    [property: JsonPropertyName("has_next")]
+    bool HasNext,
+    [property: JsonPropertyName("has_previous")]
     bool HasPrevious
 );

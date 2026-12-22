@@ -1,21 +1,28 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 
 namespace gymus_server.Src.GymusApp.Memberships.Dtos.Responses;
 
 public record MemberResponseDto(
     int Id,
-    [JsonProperty("first_name")] string FirstName,
-    [JsonProperty("last_name")] string LastName,
+    [property: JsonPropertyName("first_name")]
+    string FirstName,
+    [property: JsonPropertyName("last_name")]
+    string LastName,
     string Email,
-    [JsonProperty("phone_number")] string PhoneNumber,
+    [property: JsonPropertyName("phone_number")]
+    string PhoneNumber,
     string Address,
     DateOnly Birthdate,
-    [JsonProperty("personal_photo")] string PersonalPhoto,
-    [JsonProperty("end_date")] DateOnly EndDate,
-    [JsonProperty("created_at")] DateTime CreatedAt,
-    [JsonProperty("updated_at")] DateTime UpdatedAt
+    [property: JsonPropertyName("personal_photo")]
+    string PersonalPhoto,
+    [property: JsonPropertyName("end_date")]
+    DateOnly EndDate,
+    [property: JsonPropertyName("created_at")]
+    DateTime CreatedAt,
+    [property: JsonPropertyName("updated_at")]
+    DateTime UpdatedAt
 )
 {
-    [JsonProperty("active")]
+    [property: JsonPropertyName("active")]
     public bool IsActive => EndDate > DateOnly.FromDateTime(DateTime.Today);
 }
