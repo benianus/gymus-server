@@ -14,6 +14,6 @@ public record ProductCreateRequestDto
     [property: FromForm(Name = "product_description")]
     public string ProductDescription { get; init; }
 
-    [property: FromForm(Name = "product_iamge")]
+    [property: FromForm(Name = "product_image")]
     public IFormFile ProductImage { get; set; }
 }

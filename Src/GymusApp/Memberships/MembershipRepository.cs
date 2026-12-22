@@ -332,11 +332,15 @@ public class MembershipRepository(NpgsqlDataSource pgDb, GymusDbContext db)
             /***
              * delete files from disk if transaction failed
              */
-            DeleteFile(entity.BirthCertificate);
-            DeleteFile(entity.MedicalCertificate);
-            DeleteFile(entity.PersonalPhoto);
-            if (entity.ParentalAuthorization != null)
-                DeleteFile(entity.ParentalAuthorization);
+            DeleteMemberDocumentFiles(
+                new MemberDocumentEntity
+                {
+                    MedicalCertificate = entity.MedicalCertificate,
+                    BirthCertificate = entity.BirthCertificate,
+                    PersonalPhoto = entity.PersonalPhoto,
+                    ParentalAuthorization = entity.ParentalAuthorization
+                }
+            );
 
             throw;
         }
@@ -545,10 +549,15 @@ public class MembershipRepository(NpgsqlDataSource pgDb, GymusDbContext db)
         {
             await transaction.RollbackAsync();
             Console.WriteLine(e);
-            DeleteFile(entity.MedicalCertificate);
-            DeleteFile(entity.BirthCertificate);
-            DeleteFile(entity.PersonalPhoto);
-            DeleteFile(entity.ParentalAuthorization);
+            DeleteMemberDocumentFiles(
+                new MemberDocumentEntity
+                {
+                    MedicalCertificate = entity.MedicalCertificate,
+                    BirthCertificate = entity.BirthCertificate,
+                    PersonalPhoto = entity.PersonalPhoto,
+                    ParentalAuthorization = entity.ParentalAuthorization
+                }
+            );
             throw;
         }
     }

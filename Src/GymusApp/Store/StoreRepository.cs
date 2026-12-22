@@ -2,12 +2,14 @@ using Dapper;
 using gymus_server.GymusApp.Store.Dtos.Requests;
 using gymus_server.GymusApp.Store.Dtos.Responses;
 using gymus_server.GymusApp.Store.Models;
+using gymus_server.Src.Shared.Database.Data;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using static gymus_server.Shared.Utlis.Helpers;
 
 namespace gymus_server.GymusApp.Store;
 
-public class StoreRepository(NpgsqlDataSource db)
+public class StoreRepository(NpgsqlDataSource pgDb, GymusDbContext db)
 {
     public async Task<List<ProductEntity>> ViewProducts(
         int page,
@@ -33,7 +35,7 @@ public class StoreRepository(NpgsqlDataSource db)
                              limit @pageSize
                              offset (@page - 1) * @pageSize;
                              """;
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
         try
         {
@@ -41,7 +43,7 @@ public class StoreRepository(NpgsqlDataSource db)
             [
                 .. await connection.QueryAsync<ProductEntity>(
                     query,
-                    new { page, pageSize, addedBy = userId }
+                    new { page, pageSize, userId }
                 )
             ];
         }
@@ -71,7 +73,7 @@ public class StoreRepository(NpgsqlDataSource db)
                              from products where id = @productId
                              and added_by = @userId
                              """;
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
         try
         {
@@ -99,7 +101,7 @@ public class StoreRepository(NpgsqlDataSource db)
                                         @createdAt, @updatedAt)
                                 returning id;
                              """;
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
         try
         {
@@ -112,7 +114,9 @@ public class StoreRepository(NpgsqlDataSource db)
                     price = dto.Price,
                     addedBy = userId,
                     productImage = dto.ProductImage,
-                    productDescription = dto.ProductDescription
+                    productDescription = dto.ProductDescription,
+                    createdAt = DateTime.Now,
+                    updatedAt = DateTime.Now
                 }
             );
         }
@@ -138,7 +142,7 @@ public class StoreRepository(NpgsqlDataSource db)
                                         @madeBy, @createdAt, @updatedAt)
                                 returning id;
                              """;
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
         try
         {
@@ -166,7 +170,7 @@ public class StoreRepository(NpgsqlDataSource db)
                                 where id = @productId and added_by = @userId;
                              """;
 
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
         try
         {
@@ -185,7 +189,7 @@ public class StoreRepository(NpgsqlDataSource db)
     public async Task<int> UpdateProduct(
         int productId,
         int userId,
-        ProductUpdateRequestDto dto
+        UpdateProductEntity entity
     )
     {
         const string query = """
@@ -195,7 +199,8 @@ public class StoreRepository(NpgsqlDataSource db)
                                  product_image = @image
                              where id = @productId and added_by = @userId;
                              """;
-        await using var connection = await db.OpenConnectionAsync();
+
+        await using var connection = await pgDb.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
         try
         {
@@ -203,18 +208,35 @@ public class StoreRepository(NpgsqlDataSource db)
                 query,
                 new
                 {
-                    name = dto.ProductName, description = dto.ProductDescription,
-                    quantity = dto.Quantity,
-                    price = dto.Price, image = dto.ProductImage, productId, userId,
+                    name = entity.ProductName,
+                    description = entity.ProductDescription,
+                    quantity = entity.Quantity,
+                    price = entity.Price,
+                    image = entity.ProductImage,
+                    productId,
+                    userId,
                     updatedAt = DateTime.Now
                 }
             );
         }
         catch (Exception e)
         {
+            DeleteFile(entity.ProductImage);
             Console.WriteLine(e);
             throw;
         }
+    }
+
+    public async Task<string?> GetOldProductImage(int productId, int userId)
+    {
+        /*
+         * get old product image
+         */
+        var oldProductImage = await db.Products
+            .Where(p => p.Id == productId && p.AddedBy == userId)
+            .Select(p => p.ProductImage)
+            .FirstOrDefaultAsync();
+        return oldProductImage;
     }
 
     public async Task<bool> IsUserOwnProduct(int productId, int userId)
@@ -223,7 +245,7 @@ public class StoreRepository(NpgsqlDataSource db)
                              select * from products where id = @productId and added_by = @userId
                              """;
 
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
         return await connection.ExecuteScalarAsync<bool>(
             query,
             new { productId, userId }

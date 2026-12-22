@@ -47,6 +47,8 @@ public static class RevenueReportsEndpoints
                     GetMonthlyActiveMembershipsRevenue
                 )
                 .Produces(StatusCodes.Status200OK);
+            group.MapGet("today-revenue", GetTodayRevenue)
+                .Produces(StatusCodes.Status200OK);
         }
     }
 
@@ -281,6 +283,30 @@ public static class RevenueReportsEndpoints
             );
         /**/
         return await revenueReportsService.MonthlyActiveMembershipsRevenue(
+                activeUserId
+            ) switch
+            {
+                Success<decimal> success => Results.Ok(success),
+                Error<ErrorResponseDto> error => Results.InternalServerError(error)
+            };
+    }
+
+    private static async Task<IResult> GetTodayRevenue(
+        IRevenueReportsService revenueReportsService,
+        HttpContext context
+    )
+    {
+        /*
+         * get the active user
+         */
+        var activeUserId = Helpers.GetActiveUserId(context);
+        if (activeUserId == 0)
+            return TypedResults.Json(
+                new Error<ErrorResponseDto>(new ErrorResponseDto("Invalid user id")),
+                statusCode: StatusCodes.Status401Unauthorized
+            );
+        /**/
+        return await revenueReportsService.TodayRevenue(
                 activeUserId
             ) switch
             {

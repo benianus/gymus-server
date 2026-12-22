@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Dapper;
 using gymus_server.GymusApp.Memberships.Dtos.Requests;
+using gymus_server.GymusApp.Memberships.Models;
 using gymus_server.Shared.Dtos;
 using gymus_server.Shared.Enums;
 using Npgsql;
@@ -242,12 +243,24 @@ public static class Helpers
     {
         try
         {
-            return await connection.ExecuteScalarAsync<T>(query, userId);
+            return await connection.ExecuteScalarAsync<T>(query, new { userId });
         }
         catch (Exception e)
         {
             Console.WriteLine(e);
             throw;
         }
+    }
+
+    public static void DeleteMemberDocumentFiles(MemberDocumentEntity documents)
+    {
+        HashSet<string?> files =
+        [
+            documents.MedicalCertificate,
+            documents.BirthCertificate,
+            documents.PersonalPhoto,
+            documents.ParentalAuthorization
+        ];
+        foreach (var file in files) DeleteFile(file);
     }
 }

@@ -41,11 +41,11 @@ public static class FileStorageEndpoints
                             filename
                         );
 
-                        var extension = Path.GetExtension(filename);
+                        var extension = Path.GetExtension(filename).Substring(".".Length);
 
                         return Results.File(
                             filePath,
-                            $"application/{extension}",
+                            $"image/{extension}",
                             filename
                         );
                     }

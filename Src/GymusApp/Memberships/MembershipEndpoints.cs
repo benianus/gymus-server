@@ -212,7 +212,7 @@ public static class MembershipEndpoints
     }
 
     private static async Task<IResult> RegisterMember(
-        [FromForm] RegisterMemberRequestDto requestDto,
+        // [FromForm] RegisterMemberRequestDto dto,
         HttpRequest request,
         IMembershipService membershipService,
         IValidator<RegisterMemberRequestDto> registerMemberValidator,
@@ -444,7 +444,7 @@ public static class MembershipEndpoints
         {
             Success<string> success => TypedResults.Json(
                 success,
-                statusCode: StatusCodes.Status204NoContent
+                statusCode: StatusCodes.Status200OK
             ),
             Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
         };
@@ -501,7 +501,7 @@ public static class MembershipEndpoints
         {
             Success<string> success => TypedResults.Json(
                 success,
-                statusCode: StatusCodes.Status204NoContent
+                statusCode: StatusCodes.Status200OK
             ),
             Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
         };

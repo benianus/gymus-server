@@ -4,8 +4,7 @@ namespace gymus_server.GymusApp.Reports;
 
 public class RevenueReportsService(
     RevenueReportsRepository revenueReportsRepository
-)
-    : IRevenueReportsService
+) : IRevenueReportsService
 {
     public async Task<Result<decimal, ErrorResponseDto>> TotalRevenue(int userId)
     {
@@ -84,6 +83,13 @@ public class RevenueReportsService(
             await revenueReportsRepository.MonthlyActiveMembershipsRevenue(
                 userId
             )
+        );
+    }
+
+    public async Task<Result<decimal, ErrorResponseDto>> TodayRevenue(int userId)
+    {
+        return new Success<decimal>(
+            await revenueReportsRepository.TodayRevenue(userId)
         );
     }
 }

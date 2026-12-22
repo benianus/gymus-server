@@ -53,7 +53,6 @@ public class StoreService(StoreRepository storeRepository) : IStoreService
         if (productPhotoFilePath == null)
             return new Error<ErrorResponseDto>(new ErrorResponseDto("product file required"));
 
-
         return await storeRepository.AddNewProduct(
                    dto.ToEntity(productPhotoFilePath),
                    userId
@@ -80,6 +79,19 @@ public class StoreService(StoreRepository storeRepository) : IStoreService
         int userId
     )
     {
+        /*
+         * get product image file name
+         */
+        var productImageFileName = await storeRepository.GetOldProductImage(productId, userId);
+
+        /*
+         * delete product image from disk
+         */
+        if (productImageFileName != null) DeleteFile(productImageFileName);
+
+        /*
+         * delete product from database
+         */
         return await storeRepository.DeleteProduct(productId, userId) <= 0
             ? new Error<ErrorResponseDto>(new ErrorResponseDto("product not deleted"))
             : new Success<string>("product deleted");
@@ -91,8 +103,20 @@ public class StoreService(StoreRepository storeRepository) : IStoreService
         ProductUpdateRequestDto dto
     )
     {
-        return await storeRepository.UpdateProduct(productId, userId, dto) <= 0
-            ? new Error<ErrorResponseDto>(new ErrorResponseDto("product not updated"))
-            : new Success<string>("product updated");
+        var oldProductImageFileName = await storeRepository.GetOldProductImage(productId, userId);
+        var newProductImageFileName = await UploadFile(dto.ProductImage);
+        if (newProductImageFileName == null)
+            return new Error<ErrorResponseDto>(new ErrorResponseDto("product image not updated"));
+
+        var entity = dto.ToEntity(newProductImageFileName);
+
+        if (await storeRepository.UpdateProduct(productId, userId, entity) <= 0)
+        {
+            DeleteFile(newProductImageFileName);
+            return new Error<ErrorResponseDto>(new ErrorResponseDto("product not updated"));
+        }
+
+        DeleteFile(oldProductImageFileName);
+        return new Success<string>("product updated");
     }
 }

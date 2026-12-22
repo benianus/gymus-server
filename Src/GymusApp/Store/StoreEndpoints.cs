@@ -131,7 +131,9 @@ public static class StoreEndpoints
                              .Select(e => e.Message)
                              .ToString()
                          ?? nameof(ErrorMessages.UnknownError);
-            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+            return TypedResults.BadRequest(
+                new Error<ErrorResponseDto>(new ErrorResponseDto(errors))
+            );
         }
 
         /*
@@ -169,10 +171,13 @@ public static class StoreEndpoints
         if (!validationResult.IsValid)
         {
             var errors = validationResult.Errors
-                .Select(error => error.ErrorMessage)
-                .ToList();
+                             .Select(error => error.ErrorMessage)
+                             .ToString()
+                         ?? nameof(ErrorMessages.UnknownError);
 
-            return TypedResults.BadRequest(errors);
+            return TypedResults.BadRequest(
+                new Error<ErrorResponseDto>(new ErrorResponseDto(errors))
+            );
         }
 
         /*
@@ -225,7 +230,9 @@ public static class StoreEndpoints
                     .ToString()
                 ?? nameof(ErrorMessages.UnknownError);
 
-            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+            return TypedResults.BadRequest(
+                new Error<ErrorResponseDto>(new ErrorResponseDto(errors))
+            );
         }
 
         /*
@@ -240,7 +247,9 @@ public static class StoreEndpoints
                              .ToString()
                          ?? nameof(ErrorMessages.UnknownError);
 
-            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+            return TypedResults.BadRequest(
+                new Error<ErrorResponseDto>(new ErrorResponseDto(errors))
+            );
         }
 
         /*
@@ -295,7 +304,9 @@ public static class StoreEndpoints
                     .ToString()
                 ?? nameof(ErrorMessages.UnknownError);
 
-            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+            return TypedResults.BadRequest(
+                new Error<ErrorResponseDto>(new ErrorResponseDto(errors))
+            );
         }
 
         /*
@@ -306,7 +317,7 @@ public static class StoreEndpoints
         {
             Success<string> success => TypedResults.Json(
                 success,
-                statusCode: StatusCodes.Status204NoContent
+                statusCode: StatusCodes.Status200OK
             ),
             Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
         };
@@ -314,7 +325,7 @@ public static class StoreEndpoints
 
     private static async Task<IResult> UpdateProduct(
         [FromRoute] int productId,
-        [FromBody] ProductUpdateRequestDto dto,
+        [FromForm] ProductUpdateRequestDto dto,
         IValidator<ProductUpdateRequestDto> updateProductRequestValidator,
         IStoreService storeService,
         IAuthorizationService authorizationService,
@@ -348,7 +359,9 @@ public static class StoreEndpoints
                     .ToString()
                 ?? nameof(ErrorMessages.UnknownError);
 
-            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+            return TypedResults.BadRequest(
+                new Error<ErrorResponseDto>(new ErrorResponseDto(errors))
+            );
         }
 
         /*
@@ -363,13 +376,15 @@ public static class StoreEndpoints
                              .ToString()
                          ?? nameof(ErrorMessages.UnknownError);
 
-            return TypedResults.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+            return TypedResults.BadRequest(
+                new Error<ErrorResponseDto>(new ErrorResponseDto(errors))
+            );
         }
 
         /*
          *
          */
-        var result = await storeService.DeleteProduct(productId, activeUserId);
+        var result = await storeService.UpdateProduct(productId, activeUserId, dto);
         return result switch
         {
             Success<string> success => TypedResults.Json(

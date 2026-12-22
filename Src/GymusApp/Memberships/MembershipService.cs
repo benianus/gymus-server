@@ -4,7 +4,6 @@ using gymus_server.GymusApp.Memberships.Models;
 using gymus_server.GymusApp.Memberships.Repositories;
 using gymus_server.Shared.Dtos;
 using gymus_server.Shared.Enums;
-using gymus_server.Shared.Exceptions;
 using gymus_server.Src.GymusApp.Memberships;
 using gymus_server.Src.GymusApp.Memberships.Dtos.Responses;
 using static gymus_server.Shared.Utlis.Helpers;
@@ -96,18 +95,33 @@ public class MembershipService(
     )
     {
         var oldFilesNames =
-            await membershipRepository.GetMemberDocuments(memberId, userId)
-            ?? throw new NotFoundException("member documents not found");
+            await membershipRepository.GetMemberDocuments(memberId, userId);
+        if (oldFilesNames == null)
+            return new Error<ErrorResponseDto>(new ErrorResponseDto("member documents not found"));
 
-        var files = await UpdateFiles(dto, oldFilesNames);
-        return await membershipRepository.UpdateMember(
-                   memberId,
-                   userId,
-                   dto.ToEntity(files!)
-               )
-               <= 0
-            ? new Error<ErrorResponseDto>(new ErrorResponseDto("member failed to update"))
-            : new Success<string>("member successfully updated");
+        var newFilesNames = await UpdateFiles(dto, oldFilesNames);
+
+        if (await membershipRepository.UpdateMember(
+                memberId,
+                userId,
+                dto.ToEntity(newFilesNames!)
+            )
+            <= 0)
+        {
+            DeleteMemberDocumentFiles(
+                new MemberDocumentEntity
+                {
+                    MedicalCertificate = newFilesNames[FilesNames.MedicalCertificate],
+                    BirthCertificate = newFilesNames[FilesNames.BirthCertificate],
+                    PersonalPhoto = newFilesNames[FilesNames.PersonalPhoto],
+                    ParentalAuthorization = newFilesNames[FilesNames.ParentalAuthorization]
+                }
+            );
+            return new Error<ErrorResponseDto>(new ErrorResponseDto("member failed to update"));
+        }
+
+        DeleteMemberDocumentFiles(oldFilesNames);
+        return new Success<string>("member successfully updated");
     }
 
     public async Task<Result<string, ErrorResponseDto>> DeleteMember(
@@ -115,8 +129,9 @@ public class MembershipService(
         int userId
     )
     {
-        var documents = await membershipRepository.GetMemberDocuments(memberId, userId)
-                        ?? throw new NotFoundException("member documents not found");
+        var documents = await membershipRepository.GetMemberDocuments(memberId, userId);
+        if (documents == null)
+            return new Error<ErrorResponseDto>(new ErrorResponseDto("member documents not found"));
 
         /*
          * delete member with files metadata
@@ -127,7 +142,7 @@ public class MembershipService(
         /*
          * delete files from disk if deleting metadata from database succeed
          */
-        DeleteFiles(documents);
+        DeleteMemberDocumentFiles(documents);
         return new Success<string>("member successfully deleted");
     }
 
@@ -145,13 +160,25 @@ public class MembershipService(
 
         var files = await UploadFiles(dto);
 
-        return await membershipRepository.RegisterMember(
-                   dto.ToEntity(files!),
-                   userId
-               )
-               <= 0
-            ? new Error<ErrorResponseDto>(new ErrorResponseDto("member failed to register"))
-            : new Success<string>("member successfully registered");
+        if (await membershipRepository.RegisterMember(
+                dto.ToEntity(files!),
+                userId
+            )
+            <= 0)
+        {
+            DeleteMemberDocumentFiles(
+                new MemberDocumentEntity
+                {
+                    MedicalCertificate = files[FilesNames.MedicalCertificate],
+                    BirthCertificate = files[FilesNames.BirthCertificate],
+                    PersonalPhoto = files[FilesNames.PersonalPhoto],
+                    ParentalAuthorization = files[FilesNames.ParentalAuthorization]
+                }
+            );
+            return new Error<ErrorResponseDto>(new ErrorResponseDto("member failed to register"));
+        }
+
+        return new Success<string>("member successfully registered");
     }
 
     public async Task<Result<string, ErrorResponseDto>> RenewMembership(
@@ -174,17 +201,6 @@ public class MembershipService(
             : new Success<string>("member successfully renewed");
     }
 
-    private static void DeleteFiles(MemberDocumentEntity documents)
-    {
-        HashSet<string?> files =
-        [
-            documents.MedicalCertificate,
-            documents.BirthCertificate,
-            documents.PersonalPhoto,
-            documents.ParentalAuthorization
-        ];
-        foreach (var file in files) DeleteFile(file);
-    }
 
     private static async Task<Dictionary<FilesNames, string?>> UpdateFiles(
         UpdateMemberRequestDto dto,

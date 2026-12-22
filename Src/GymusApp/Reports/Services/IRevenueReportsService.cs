@@ -20,4 +20,6 @@ public interface IRevenueReportsService
     public Task<Result<decimal, ErrorResponseDto>> MonthlyActiveMembershipsRevenue(
         int userId
     );
+
+    public Task<Result<decimal, ErrorResponseDto>> TodayRevenue(int userId);
 }

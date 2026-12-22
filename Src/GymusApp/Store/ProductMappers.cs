@@ -4,21 +4,26 @@ using gymus_server.GymusApp.Store.Models;
 
 namespace gymus_server.GymusApp.Store.Mappers;
 
-public static class ProductMappers {
+public static class ProductMappers
+{
     public static ProductEntity ToEntity(
         this ProductCreateRequestDto dto,
         string productImageFilePath
-    ) =>
-        new() {
+    )
+    {
+        return new ProductEntity
+        {
             ProductName = dto.ProductName,
             ProductDescription = dto.ProductDescription,
             ProductImage = productImageFilePath,
             Quantity = dto.Quantity,
             Price = dto.Price
         };
+    }
 
-    public static ProductResponseDto ToDto(this ProductEntity entity) =>
-        new(
+    public static ProductResponseDto ToDto(this ProductEntity entity)
+    {
+        return new ProductResponseDto(
             entity.Id,
             entity.ProductName,
             entity.ProductImage,
@@ -29,4 +34,20 @@ public static class ProductMappers {
             entity.CreatedAt,
             entity.UpdatedAt
         );
+    }
+
+    public static UpdateProductEntity ToEntity(
+        this ProductUpdateRequestDto dto,
+        string imageFileName
+    )
+    {
+        return new UpdateProductEntity
+        {
+            ProductName = dto.ProductName,
+            Quantity = dto.Quantity,
+            Price = dto.Price,
+            ProductImage = imageFileName,
+            ProductDescription = dto.ProductDescription
+        };
+    }
 }
