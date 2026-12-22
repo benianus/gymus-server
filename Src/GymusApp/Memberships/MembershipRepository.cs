@@ -1,12 +1,14 @@
 using Dapper;
 using gymus_server.GymusApp.Memberships.Models;
 using gymus_server.Src.GymusApp.Memberships.Dtos.Responses;
+using gymus_server.Src.Shared.Database.Data;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using static gymus_server.Shared.Utlis.Helpers;
 
 namespace gymus_server.GymusApp.Memberships.Repositories;
 
-public class MembershipRepository(NpgsqlDataSource db)
+public class MembershipRepository(NpgsqlDataSource pgDb, GymusDbContext db)
 {
     public async Task<bool> IsUserOwnMembership(int memberId, int userId)
     {
@@ -16,12 +18,20 @@ public class MembershipRepository(NpgsqlDataSource db)
                              where id = @memberId and created_by = @userId;
                              """;
 
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
 
-        return await connection.ExecuteScalarAsync<bool>(
-            query,
-            new { memberId, userId }
-        );
+        try
+        {
+            return await connection.ExecuteScalarAsync<bool>(
+                query,
+                new { memberId, userId }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<List<MemberEntity>> GetAllMembers(
@@ -54,22 +64,29 @@ public class MembershipRepository(NpgsqlDataSource db)
                              limit @limit offset @offset;
                              """;
 
-        await using var connection = await db.OpenConnectionAsync();
-
         DefaultTypeMap.MatchNamesWithUnderscores = true;
+        await using var connection = await pgDb.OpenConnectionAsync();
 
-        return
-        [
-            .. await connection.QueryAsync<MemberEntity>(
-                query,
-                new
-                {
-                    limit,
-                    offset,
-                    userId
-                }
-            )
-        ];
+        try
+        {
+            return
+            [
+                .. await connection.QueryAsync<MemberEntity>(
+                    query,
+                    new
+                    {
+                        limit,
+                        offset,
+                        userId
+                    }
+                )
+            ];
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<MemberCardResponseDto?> GetMemberCard(
@@ -104,16 +121,21 @@ public class MembershipRepository(NpgsqlDataSource db)
                              join users u on u.id = m.created_by
                              where m.id = @memberId and u.id = @userId;
                              """;
-
-        await using var connection = await db.OpenConnectionAsync();
-
+        await using var connection = await pgDb.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-
-        return await connection
-            .QuerySingleOrDefaultAsync<MemberCardResponseDto>(
-                query,
-                new { memberId, userId }
-            );
+        try
+        {
+            return await connection
+                .QuerySingleOrDefaultAsync<MemberCardResponseDto>(
+                    query,
+                    new { memberId, userId }
+                );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<HashSet<RecentMemberChecksInDto>> GetRecentMemberChecks(
@@ -139,24 +161,29 @@ public class MembershipRepository(NpgsqlDataSource db)
                              order by ma.created_at desc
                              limit 2;
                              """;
-
-        await using var connection = await db.OpenConnectionAsync();
-
+        await using var connection = await pgDb.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-
-        return
-        [
-            .. await connection.QueryAsync<RecentMemberChecksInDto>(
-                query,
-                new { userId }
-            )
-        ];
+        try
+        {
+            return
+            [
+                .. await connection.QueryAsync<RecentMemberChecksInDto>(
+                    query,
+                    new { userId }
+                )
+            ];
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
-    public async Task<int> RegisterMember(RegisterMemberEntity dto, int userId)
+    public async Task<int> RegisterMember(RegisterMemberEntity entity, int userId)
     {
         const string createMember = """
-                                    insert into members (first_name, last_name, birthdate, email, 
+                                    insert into members (first_name, last_name, birthdate, email,
                                                          phone_number, address, created_by, created_at,
                                                          updated_at)
                                     values (@firstName, @lastName, @birthdate, @email, @phoneNumber,
@@ -165,9 +192,9 @@ public class MembershipRepository(NpgsqlDataSource db)
                                     """;
 
         const string saveMemberDocument = """
-                                          insert into member_documents (birth_certificate, 
-                                                                        medical_certificate, 
-                                                                        personal_photo, 
+                                          insert into member_documents (birth_certificate,
+                                                                        medical_certificate,
+                                                                        personal_photo,
                                                                         parental_authorization,
                                                                         member_id, added_by,
                                                                         created_at, updated_at)
@@ -183,8 +210,8 @@ public class MembershipRepository(NpgsqlDataSource db)
                                                """;
 
         const string createMembership = """
-                                        insert into memberships (member_id, start_date, end_date, 
-                                                                 membership_type_id, created_by, 
+                                        insert into memberships (member_id, start_date, end_date,
+                                                                 membership_type_id, created_by,
                                                                  created_at, updated_at)
                                         values (@memberId, @startDate, @endDate, @membershipTypeId,
                                                 @createdBy, @createdAt, @updated_At)
@@ -192,15 +219,15 @@ public class MembershipRepository(NpgsqlDataSource db)
                                         """;
 
         const string createMemberCard = """
-                                        insert into members_cards (join_date, member_id, 
-                                                                   membership_id, created_by, 
+                                        insert into members_cards (join_date, member_id,
+                                                                   membership_id, created_by,
                                                                    created_at,updated_at)
                                         values (@joinDate, @memberId, @membershipId, @createdBy,
                                                 @createdAt, @updated_At);
                                         """;
 
-        await using var connection = await db.OpenConnectionAsync();
-
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+        await using var connection = await pgDb.OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
 
         try
@@ -210,12 +237,15 @@ public class MembershipRepository(NpgsqlDataSource db)
              */
             var createMemberParams = new
             {
-                firstName = dto.FirstName, lastName = dto.LastName,
-                email = dto.Email,
-                phoneNumber = dto.PhoneNumber, address = dto.Address,
-                birthdate = dto.Birthdate,
-                createdBy = userId, createdAt = DateTime.Now,
-                updated_At = DateTime.Now
+                firstName = entity.FirstName,
+                lastName = entity.LastName,
+                email = entity.Email,
+                phoneNumber = entity.PhoneNumber,
+                address = entity.Address,
+                birthdate = entity.Birthdate,
+                createdBy = userId,
+                createdAt = DateTime.Now,
+                updatedAt = DateTime.Now
             };
 
             var memberId = await connection.ExecuteScalarAsync<int>(
@@ -229,11 +259,13 @@ public class MembershipRepository(NpgsqlDataSource db)
              */
             var saveMemberDocumentParams = new
             {
-                birthCertificate = dto.BirthCertificate,
-                medicalCertificate = dto.MedicalCertificate,
-                personalPhoto = dto.PersonalPhoto,
-                parentalAuthorization = dto.ParentalAuthorization,
-                memberId, addedBy = userId, createdAt = DateTime.Now,
+                birthCertificate = entity.BirthCertificate,
+                medicalCertificate = entity.MedicalCertificate,
+                personalPhoto = entity.PersonalPhoto,
+                parentalAuthorization = entity.ParentalAuthorization,
+                memberId,
+                addedBy = userId,
+                createdAt = DateTime.Now,
                 updatedAt = DateTime.Now
             };
 
@@ -248,7 +280,7 @@ public class MembershipRepository(NpgsqlDataSource db)
              */
             var membershipTypeId = await connection.ExecuteScalarAsync<int>(
                 getMembershipTypeByName,
-                new { dto.MembershipType },
+                new { name = entity.MembershipType },
                 transaction
             );
 
@@ -257,9 +289,12 @@ public class MembershipRepository(NpgsqlDataSource db)
              */
             var createMembershipParams = new
             {
-                memberId, startDate = DateTime.Now,
+                memberId,
+                startDate = DateTime.Now,
                 endDate = DateTime.Now.AddDays(30),
-                membershipTypeId, createdBy = userId, createdAt = DateTime.Now,
+                membershipTypeId,
+                createdBy = userId,
+                createdAt = DateTime.Now,
                 updated_At = DateTime.Now
             };
             var membershipId = await connection.ExecuteScalarAsync<int>(
@@ -273,9 +308,12 @@ public class MembershipRepository(NpgsqlDataSource db)
              */
             var createMemberCardParas = new
             {
-                joinDate = DateTime.Now, memberId, membershipId,
+                joinDate = DateTime.Now,
+                memberId,
+                membershipId,
                 createdBy = userId,
-                createdAt = DateTime.Now, updated_At = DateTime.Now
+                createdAt = DateTime.Now,
+                updated_At = DateTime.Now
             };
             await connection.ExecuteAsync(
                 createMemberCard,
@@ -294,55 +332,64 @@ public class MembershipRepository(NpgsqlDataSource db)
             /***
              * delete files from disk if transaction failed
              */
-            DeleteFile(dto.BirthCertificate);
-            DeleteFile(dto.MedicalCertificate);
-            DeleteFile(dto.PersonalPhoto);
-            if (dto.ParentalAuthorization != null)
-                DeleteFile(dto.ParentalAuthorization);
+            DeleteFile(entity.BirthCertificate);
+            DeleteFile(entity.MedicalCertificate);
+            DeleteFile(entity.PersonalPhoto);
+            if (entity.ParentalAuthorization != null)
+                DeleteFile(entity.ParentalAuthorization);
 
-            return 0;
+            throw;
         }
     }
 
     public async Task<int> RecordAttendance(int memberId, int userId)
     {
         const string checkInMemberQuery = """
-                                             insert into member_attendances (checked_date, member_id, created_by, created_at, updated_at) 
+                                             insert into member_attendances (checked_date, member_id, created_by, created_at, updated_at)
                                              values (@checkedDate, @memberId, @createdBy,  @createdAt, @updatedAt)
                                              returning id;
                                           """;
-        await using var connection = await db.OpenConnectionAsync();
-
-        return await connection.ExecuteScalarAsync<int>(
-            checkInMemberQuery,
-            new
-            {
-                checkedDate = DateOnly.FromDateTime(DateTime.Now), memberId,
-                createdBy = userId,
-                createdAt = DateTime.Now,
-                updated_At = DateTime.Now
-            }
-        );
+        await using var connection = await pgDb.OpenConnectionAsync();
+        try
+        {
+            return await connection.ExecuteScalarAsync<int>(
+                checkInMemberQuery,
+                new
+                {
+                    checkedDate = DateOnly.FromDateTime(DateTime.Now),
+                    memberId,
+                    createdBy = userId,
+                    createdAt = DateTime.Now,
+                    updatedAt = DateTime.Now
+                }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<int> RenewMembership(int memberId, int userId)
     {
         const string renewMembershipQuery = """
-                                               update memberships set start_date = @startDate,
-                                                                      end_date = @endDate
-                                                where member_id = @memberId and created_by = @userId
-                                               returning id;
+                                            update memberships 
+                                            set start_date = @startDate,
+                                                end_date = @endDate
+                                            where member_id = @memberId and created_by = @userId
+                                            returning id;
                                             """;
         const string saveRenewalQuery = """
                                         insert into membership_renewals (member_id, renewed_date,
-                                                                         membership_id, created_by, 
-                                                                         created_at, updated_at) 
+                                                                         membership_id, created_by,
+                                                                         created_at, updated_at)
                                         values (@memberId, @renewalDate, @membershipId, @createdBy,
-                                                @createdAt, @updated_At)
+                                                @createdAt, @updatedAt)
                                         returning id;
                                         """;
 
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
 
         try
@@ -351,8 +398,10 @@ public class MembershipRepository(NpgsqlDataSource db)
                 renewMembershipQuery,
                 new
                 {
-                    startDate = DateTime.Now, endDate = DateTime.Now, memberId,
-                    createdBy = userId
+                    startDate = DateTime.Now,
+                    endDate = DateTime.Now.AddDays(30),
+                    memberId,
+                    userId
                 },
                 transaction
             );
@@ -361,9 +410,12 @@ public class MembershipRepository(NpgsqlDataSource db)
                 saveRenewalQuery,
                 new
                 {
-                    memberId, renewalDate = DateTime.Now, membershipId,
+                    memberId,
+                    renewalDate = DateTime.Now,
+                    membershipId,
                     createdBy = userId,
-                    createdAt = DateTime.Now, updated_At = DateTime.Now
+                    createdAt = DateTime.Now,
+                    updatedAt = DateTime.Now
                 },
                 transaction
             );
@@ -376,7 +428,7 @@ public class MembershipRepository(NpgsqlDataSource db)
         {
             await transaction.RollbackAsync();
             Console.WriteLine(e);
-            return 0;
+            throw;
         }
     }
 
@@ -384,14 +436,25 @@ public class MembershipRepository(NpgsqlDataSource db)
     public async Task<int> DeleteMember(int memberId, int userId)
     {
         const string query =
-            "delete from members where id = @memberId and created_by = @userId";
+            """
+            delete from members 
+            where id = @memberId and created_by = @userId;
+            """;
 
-        await using var connection = await db.OpenConnectionAsync();
-        return await connection.ExecuteAsync(
-            query,
-            new
-                { memberId, createdBy = userId }
-        );
+        await using var connection = await pgDb.OpenConnectionAsync();
+        try
+        {
+            return await connection.ExecuteAsync(
+                query,
+                new
+                    { memberId, userId }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<int> UpdateMember(
@@ -401,7 +464,7 @@ public class MembershipRepository(NpgsqlDataSource db)
     )
     {
         const string updateMemberQuery = """
-                                         update members 
+                                         update members
                                          set email = @email,
                                              phone_number = @phoneNumber,
                                              address = @address,
@@ -410,7 +473,7 @@ public class MembershipRepository(NpgsqlDataSource db)
                                          """;
 
         const string updateMemberDocumentsQuery = """
-                                                    update member_documents 
+                                                    update member_documents
                                                     set medical_certificate = @medicalCertificate,
                                                         birth_certificate = @birthCertificate,
                                                         personal_photo = @personalPhoto,
@@ -425,11 +488,11 @@ public class MembershipRepository(NpgsqlDataSource db)
                                                                                from membership_types
                                                                                where name = @membershipTypeName),
                                                          updated_at = @updatedAt
-                                                       where member_id = @memberId 
+                                                       where member_id = @memberId
                                                        and  created_by = @createdBy;
                                                  """;
 
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
         try
         {
@@ -437,9 +500,11 @@ public class MembershipRepository(NpgsqlDataSource db)
                 updateMemberQuery,
                 new
                 {
-                    email = entity.Email, phoneNumber = entity.PhoneNumber,
+                    email = entity.Email,
+                    phoneNumber = entity.PhoneNumber,
                     address = entity.Address,
-                    memberId, addedBy = userId,
+                    memberId,
+                    createdBy = userId,
                     updatedAt = DateTime.Now
                 },
                 transaction
@@ -453,7 +518,8 @@ public class MembershipRepository(NpgsqlDataSource db)
                     birthCertificate = entity.BirthCertificate,
                     personalPhoto = entity.PersonalPhoto,
                     parentalAuthorization = entity.ParentalAuthorization,
-                    memberId, addedBy = userId,
+                    memberId,
+                    addedBy = userId,
                     updatedAt = DateTime.Now
                 },
                 transaction
@@ -464,7 +530,9 @@ public class MembershipRepository(NpgsqlDataSource db)
                 new
                 {
                     membershipTypeName = entity.MembershipType,
-                    updatedAt = DateTime.Now
+                    updatedAt = DateTime.Now,
+                    memberId,
+                    createdBy = userId
                 },
                 transaction
             );
@@ -477,7 +545,11 @@ public class MembershipRepository(NpgsqlDataSource db)
         {
             await transaction.RollbackAsync();
             Console.WriteLine(e);
-            return 0;
+            DeleteFile(entity.MedicalCertificate);
+            DeleteFile(entity.BirthCertificate);
+            DeleteFile(entity.PersonalPhoto);
+            DeleteFile(entity.ParentalAuthorization);
+            throw;
         }
     }
 
@@ -487,16 +559,58 @@ public class MembershipRepository(NpgsqlDataSource db)
     )
     {
         const string query = """
-                                select birth_certificate, medical_certificate, birth_certificate, 
-                                personal_photo, parental_authorization
-                                from member_documents 
-                                where member_id = @memberId and added_by = @addedBy;
+                             select medical_certificate, birth_certificate, personal_photo, parental_authorization
+                             from member_documents
+                             where member_id = @memberId and added_by = @addedBy;
                              """;
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+        await using var connection = await pgDb.OpenConnectionAsync();
+        try
+        {
+            var querySingleOrDefaultAsync =
+                await connection.QuerySingleOrDefaultAsync<MemberDocumentEntity>(
+                    query,
+                    new { memberId, addedBy = userId }
+                );
+            return querySingleOrDefaultAsync;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
+    }
 
-        await using var connection = await db.OpenConnectionAsync();
-        return await connection.QuerySingleOrDefaultAsync<MemberDocumentEntity>(
-            query,
-            new { memberId, addedBy = userId }
-        );
+    public async Task<DateOnly?> GetMembershipEndDate(int memberId, int userId)
+    {
+        try
+        {
+            return await db.Memberships
+                .Where(m => m.MemberId == memberId && m.CreatedBy == userId)
+                .Select(m => m.EndDate)
+                .FirstOrDefaultAsync();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
+    }
+
+    public async Task<DateOnly?> GetMemberCheckDate(int memberId, int userId)
+    {
+        try
+        {
+            return await db.MemberAttendances
+                .Where(m => m.MemberId == memberId && m.CreatedBy == userId)
+                .OrderByDescending(m => m.CheckedDate)
+                .Select(m => m.CheckedDate)
+                .FirstOrDefaultAsync();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 }

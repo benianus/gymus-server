@@ -1,4 +1,4 @@
-using Dapper;
+using gymus_server.Shared.Utlis;
 using Npgsql;
 
 namespace gymus_server.GymusApp.Reports;
@@ -23,8 +23,8 @@ public class SalesReportsRepository(NpgsqlDataSource db)
                                       sessions_total_sales,
                                       store_total_sales;
                              """;
-        await using var conn = await db.OpenConnectionAsync();
-        return await conn.ExecuteScalarAsync<int>(query, userId);
+        await using var connection = await db.OpenConnectionAsync();
+        return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
 
     public async Task<int> MonthlySales(int userId)
@@ -48,8 +48,8 @@ public class SalesReportsRepository(NpgsqlDataSource db)
                                   sessions_monthly_sales,
                                   store_monthly_sales;
                              """;
-        await using var conn = await db.OpenConnectionAsync();
-        return await conn.ExecuteScalarAsync<int>(query, userId);
+        await using var connection = await db.OpenConnectionAsync();
+        return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
 
     public async Task<int> TotalStoreSales(int userId)
@@ -59,8 +59,8 @@ public class SalesReportsRepository(NpgsqlDataSource db)
                              from sales
                              where made_by = @userId
                              """;
-        await using var conn = await db.OpenConnectionAsync();
-        return await conn.ExecuteScalarAsync<int>(query, userId);
+        await using var connection = await db.OpenConnectionAsync();
+        return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
 
     public async Task<int> MonthlyStoreSales(int userId)
@@ -71,8 +71,8 @@ public class SalesReportsRepository(NpgsqlDataSource db)
                              where made_by = @userId
                                and extract(month from current_date) = extract(month from created_at)
                              """;
-        await using var conn = await db.OpenConnectionAsync();
-        return await conn.ExecuteScalarAsync<int>(query, userId);
+        await using var connection = await db.OpenConnectionAsync();
+        return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
 
     public async Task<int> TotalSessions(int userId)
@@ -82,8 +82,8 @@ public class SalesReportsRepository(NpgsqlDataSource db)
                              from sessions
                              where created_by = @userId
                              """;
-        await using var conn = await db.OpenConnectionAsync();
-        return await conn.ExecuteScalarAsync<int>(query, userId);
+        await using var connection = await db.OpenConnectionAsync();
+        return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
 
     public async Task<int> MonthlySessions(int userId)
@@ -94,8 +94,8 @@ public class SalesReportsRepository(NpgsqlDataSource db)
                              where created_by = @userId
                                and extract(month from current_date) = extract(month from created_at)
                              """;
-        await using var conn = await db.OpenConnectionAsync();
-        return await conn.ExecuteScalarAsync<int>(query, userId);
+        await using var connection = await db.OpenConnectionAsync();
+        return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
 
     public async Task<int> TotalMemberships(int userId)
@@ -105,8 +105,8 @@ public class SalesReportsRepository(NpgsqlDataSource db)
                              from memberships
                              where created_by = @userId;
                              """;
-        await using var conn = await db.OpenConnectionAsync();
-        return await conn.ExecuteScalarAsync<int>(query, userId);
+        await using var connection = await db.OpenConnectionAsync();
+        return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
 
     public async Task<int> MonthlyMemberships(int userId)
@@ -117,8 +117,8 @@ public class SalesReportsRepository(NpgsqlDataSource db)
                              where created_by = @userId
                                and extract(month from current_date) = extract(month from created_at);
                              """;
-        await using var conn = await db.OpenConnectionAsync();
-        return await conn.ExecuteScalarAsync<int>(query, userId);
+        await using var connection = await db.OpenConnectionAsync();
+        return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
 
     public async Task<int> TotalActiveMemberships(int userId)
@@ -129,8 +129,8 @@ public class SalesReportsRepository(NpgsqlDataSource db)
                              where created_by = @userId
                              and end_date > current_date;
                              """;
-        await using var conn = await db.OpenConnectionAsync();
-        return await conn.ExecuteScalarAsync<int>(query, userId);
+        await using var connection = await db.OpenConnectionAsync();
+        return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
 
     public async Task<int> MonthlyActiveMemberships(int userId)
@@ -142,7 +142,7 @@ public class SalesReportsRepository(NpgsqlDataSource db)
                              and end_date > current_date
                                and extract(month from current_date) = extract(month from created_at);
                              """;
-        await using var conn = await db.OpenConnectionAsync();
-        return await conn.ExecuteScalarAsync<int>(query, userId);
+        await using var connection = await db.OpenConnectionAsync();
+        return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
 }

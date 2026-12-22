@@ -11,7 +11,7 @@ using gymus_server.GymusApp.Sessions.Dtos.Requests;
 using gymus_server.GymusApp.Sessions.Repositories;
 using gymus_server.GymusApp.Store;
 using gymus_server.GymusApp.Store.Dtos.Requests;
-using gymus_server.Shared.AuthorizationPolicies.Memberships;
+using gymus_server.Shared.AuthorizationPolicies.MembershipsPolicies;
 using gymus_server.Shared.AuthorizationPolicies.StorePolicies;
 using gymus_server.Shared.Infrastructures;
 using gymus_server.Shared.Security;
@@ -78,7 +78,11 @@ public static class DependencyInjectionCollector
                                    ?? throw new Exception("connection string not found");
 
             services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
-            services.AddDbContext<GymusDbContext>(sp => sp.UseNpgsql(connectionString));
+            services.AddSingleton<GymusDbContext>();
+            services.AddDbContext<GymusDbContext>(
+                options => options.UseNpgsql(connectionString),
+                ServiceLifetime.Singleton
+            );
             return services;
         }
 

@@ -35,13 +35,21 @@ public class StoreRepository(NpgsqlDataSource db)
                              """;
         await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        return
-        [
-            .. await connection.QueryAsync<ProductEntity>(
-                query,
-                new { page, pageSize, addedBy = userId }
-            )
-        ];
+        try
+        {
+            return
+            [
+                .. await connection.QueryAsync<ProductEntity>(
+                    query,
+                    new { page, pageSize, addedBy = userId }
+                )
+            ];
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<ProductResponseDto?> ViewProduct(
@@ -65,10 +73,18 @@ public class StoreRepository(NpgsqlDataSource db)
                              """;
         await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        return await connection.QuerySingleOrDefaultAsync<ProductResponseDto?>(
-            query,
-            new { productId, userId }
-        );
+        try
+        {
+            return await connection.QuerySingleOrDefaultAsync<ProductResponseDto?>(
+                query,
+                new { productId, userId }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<int> AddNewProduct(ProductEntity dto, int userId)
@@ -104,7 +120,7 @@ public class StoreRepository(NpgsqlDataSource db)
         {
             DeleteFile(dto.ProductImage);
             Console.WriteLine(e.Message);
-            return 0;
+            throw;
         }
     }
 
@@ -124,15 +140,23 @@ public class StoreRepository(NpgsqlDataSource db)
                              """;
         await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        return await connection.ExecuteScalarAsync<int>(
-            query,
-            new
-            {
-                productId, quantity = dto.Quantity, totalPrice = dto.TotalPrice,
-                madeBy = userId, createdAt = DateTime.Now,
-                updatedAt = DateTime.Now
-            }
-        );
+        try
+        {
+            return await connection.ExecuteScalarAsync<int>(
+                query,
+                new
+                {
+                    productId, quantity = dto.Quantity, totalPrice = dto.TotalPrice,
+                    madeBy = userId, createdAt = DateTime.Now,
+                    updatedAt = DateTime.Now
+                }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<int> DeleteProduct(int productId, int userId)
@@ -144,10 +168,18 @@ public class StoreRepository(NpgsqlDataSource db)
 
         await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        return await connection.ExecuteAsync(
-            query,
-            new { productId, userId }
-        );
+        try
+        {
+            return await connection.ExecuteAsync(
+                query,
+                new { productId, userId }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<int> UpdateProduct(
@@ -165,16 +197,24 @@ public class StoreRepository(NpgsqlDataSource db)
                              """;
         await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        return await connection.ExecuteAsync(
-            query,
-            new
-            {
-                name = dto.ProductName, description = dto.ProductDescription,
-                quantity = dto.Quantity,
-                price = dto.Price, image = dto.ProductImage, productId, userId,
-                updatedAt = DateTime.Now
-            }
-        );
+        try
+        {
+            return await connection.ExecuteAsync(
+                query,
+                new
+                {
+                    name = dto.ProductName, description = dto.ProductDescription,
+                    quantity = dto.Quantity,
+                    price = dto.Price, image = dto.ProductImage, productId, userId,
+                    updatedAt = DateTime.Now
+                }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<bool> IsUserOwnProduct(int productId, int userId)

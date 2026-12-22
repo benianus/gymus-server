@@ -18,14 +18,19 @@ public class JwtHelpers(
         SecurityAlgorithms.HmacSha256
     );
 
-    public string GenerateAccessToken(Claim[] claims) =>
-        GenerateJwtToken(claims, jwtProperties.AccessTokenExpiration);
+    public string GenerateAccessToken(Claim[] claims)
+    {
+        return GenerateJwtToken(claims, jwtProperties.AccessTokenExpiration);
+    }
 
-    public string GenerateRefreshToken(Claim[] claims) =>
-        GenerateJwtToken(claims, jwtProperties.RefreshTokenExpiration);
+    public string GenerateRefreshToken(Claim[] claims)
+    {
+        return GenerateJwtToken(claims, jwtProperties.RefreshTokenExpiration);
+    }
 
-    private string GenerateJwtToken(Claim[] claims, DateTime expires) =>
-        new JwtSecurityTokenHandler().WriteToken(
+    private string GenerateJwtToken(Claim[] claims, DateTime expires)
+    {
+        return new JwtSecurityTokenHandler().WriteToken(
             new JwtSecurityToken(
                 jwtProperties.Issuer,
                 jwtProperties.Audience,
@@ -34,42 +39,57 @@ public class JwtHelpers(
                 signingCredentials: SigningCredentials
             )
         );
+    }
 
-    public List<Claim> ExtractClaims(string token) => [
-        .. new JwtSecurityTokenHandler().ReadJwtToken(token).Payload.Claims
-    ];
+    public List<Claim> ExtractClaims(string token)
+    {
+        return
+        [
+            .. new JwtSecurityTokenHandler().ReadJwtToken(token).Payload.Claims
+        ];
+    }
 
-    public T ExtractClaim<T>(string token, Func<List<Claim>, T> extractClaim) {
+    public T ExtractClaim<T>(string token, Func<List<Claim>, T> extractClaim)
+    {
         var claims = ExtractClaims(token);
         return extractClaim(claims);
     }
 
-    public string? ExtractUsername(string token) =>
-        ExtractClaim(
+    public string? ExtractUsername(string token)
+    {
+        return ExtractClaim(
             token,
             claims => claims.FirstOrDefault(claim => claim.Type == nameof(Claims.Username))?.Value
         );
+    }
 
-    public long ExtractExpiration(string token) =>
-        Convert.ToInt64(
+    public long ExtractExpiration(string token)
+    {
+        return Convert.ToInt64(
             ExtractClaim(
                 token,
                 claims => claims.FirstOrDefault(claim => claim.Type == "exp")?.Value
             )
         );
+    }
 
-    public async Task<bool> IsTokenValid(string token) {
+    public async Task<bool> IsTokenValid(string token)
+    {
         var username = ExtractUsername(token)
-                    ?? throw new UsernameNotFoundException("resource not found");
+                       ?? throw new UsernameNotFoundException("resource not found");
         var expiration = DateTimeOffset.FromUnixTimeSeconds(ExtractExpiration(token))
-                                       .LocalDateTime;
+            .LocalDateTime;
         var user = await userRepository.FindByUsername(username);
         return user != null && expiration > DateTime.Now;
     }
 
-    public Claim[] GenerateClaims(UserEntity userEntity) => [
-        new(nameof(Claims.UserId), userEntity.Id.ToString()),
-        new(nameof(Claims.Username), userEntity.Username),
-        new(nameof(Claims.Role), userEntity.Role)
-    ];
+    public Claim[] GenerateClaims(UserEntity userEntity)
+    {
+        return
+        [
+            new Claim(nameof(Claims.UserId), userEntity.Id.ToString()),
+            new Claim(nameof(Claims.Username), userEntity.Username),
+            new Claim(nameof(Claims.Role), userEntity.Role)
+        ];
+    }
 }

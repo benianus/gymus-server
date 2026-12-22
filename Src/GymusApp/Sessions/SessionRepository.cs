@@ -31,13 +31,21 @@ public class SessionRepository(NpgsqlDataSource db)
 
         DefaultTypeMap.MatchNamesWithUnderscores = true;
 
-        return
-        [
-            .. await connection.QueryAsync<SessionEntity>(
-                query,
-                new { pageSize, page, createdBy = userId }
-            )
-        ];
+        try
+        {
+            return
+            [
+                .. await connection.QueryAsync<SessionEntity>(
+                    query,
+                    new { pageSize, page, createdBy = userId }
+                )
+            ];
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<int> RegisterSession(SessionRegisterRequestDto session, int userId)
@@ -52,14 +60,22 @@ public class SessionRepository(NpgsqlDataSource db)
                              """;
         await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        return await connection.ExecuteAsync(
-            query,
-            new
-            {
-                fullName = session.FullName,
-                sessionTypeName = session.SessionTypeName,
-                createdBy = userId
-            }
-        );
+        try
+        {
+            return await connection.ExecuteAsync(
+                query,
+                new
+                {
+                    fullName = session.FullName,
+                    sessionTypeName = session.SessionTypeName,
+                    createdBy = userId
+                }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 }

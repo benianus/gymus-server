@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using Dapper;
 using gymus_server.GymusApp.Memberships.Dtos.Requests;
 using gymus_server.Shared.Dtos;
 using gymus_server.Shared.Enums;
+using Npgsql;
 
 namespace gymus_server.Shared.Utlis;
 
@@ -76,8 +78,7 @@ public static class Helpers
         await stream.DisposeAsync();
         stream.Close();
 
-        var relativePath = Path.Combine("/Uploads/", fileName);
-        return relativePath;
+        return fileName;
     }
 
     /**
@@ -134,23 +135,43 @@ public static class Helpers
         await stream.DisposeAsync();
         stream.Close();
 
-        var relativePath = Path.Combine("/Uploads/", fileName);
-        return relativePath;
+        return fileName;
     }
 
     /// <summary>
     ///     delete file from the uploads folder in wwwroot directory
     /// </summary>
-    /// <param name="filePath">the relative file path</param>
+    /// <param name="fileName">the relative file path</param>
     /// <remarks>don't add wwwroot to the file path, it will be added automatically in the function</remarks>
-    public static void DeleteFile(string filePath)
+    public static void DeleteFile(string? fileName)
+    {
+        if (fileName == null) return;
+
+        var path = Path.Combine(
+            Directory.GetCurrentDirectory(),
+            "wwwroot",
+            "Uploads",
+            fileName
+        );
+        if (File.Exists(path)) File.Delete(path);
+    }
+
+    public static bool DeleteAllFiles()
     {
         var path = Path.Combine(
             Directory.GetCurrentDirectory(),
             "wwwroot",
-            filePath.TrimStart('/', '\\')
+            "Uploads"
         );
-        if (File.Exists(path)) File.Delete(path);
+
+        if (Directory.Exists(path))
+        {
+            Directory.Delete(path, true);
+            foreach (var file in Directory.EnumerateFiles(path)) File.Delete(file);
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -211,5 +232,22 @@ public static class Helpers
             },
             { FilesNames.ParentalAuthorization, parentalAuthorization }
         };
+    }
+
+    public static async Task<T?> ExecuteReport<T>(
+        string query,
+        int userId,
+        NpgsqlConnection connection
+    )
+    {
+        try
+        {
+            return await connection.ExecuteScalarAsync<T>(query, userId);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 }

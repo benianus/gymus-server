@@ -1,29 +1,29 @@
-using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace gymus_server.GymusApp.Memberships.Dtos.Requests;
 
-public record RegisterMemberRequestDto(
-    [property:JsonPropertyName("first_name")]
-    string FirstName,
-    [property:JsonPropertyName("first_name")]
-    string LastName,
-    string Email,
-    [property:JsonPropertyName("first_name")]
-    string PhoneNumber,
-    string Address,
-    DateTime Birthdate,
-    [property:JsonPropertyName("medical_certificate")]
-    IFormFile MedicalCertificate,
-    [property:JsonPropertyName("birth_certificate")]
-    IFormFile BirthCertificate,
-    [property:JsonPropertyName("personal_photo")]
-    IFormFile PersonalPhoto,
-    [property:JsonPropertyName("parental_authorization")]
-    IFormFile? ParentalAuthorization,
-    [property:JsonPropertyName("membership_type")]
-    string MembershipType
-)
+public record RegisterMemberRequestDto
 {
+    public string Address { get; init; }
+
+    [FromForm(Name = "birth_certificate")] public IFormFile BirthCertificate { get; init; }
+
+    public DateTime Birthdate { get; init; }
+    public string Email { get; init; }
+    [FromForm(Name = "first_name")] public string FirstName { get; init; }
+    [FromForm(Name = "last_name")] public string LastName { get; init; }
+
+    [FromForm(Name = "medical_certificate")]
+    public IFormFile MedicalCertificate { get; init; }
+
+    [FromForm(Name = "membership_type")] public string MembershipType { get; init; }
+
+    [FromForm(Name = "parental_authorization")]
+    public IFormFile? ParentalAuthorization { get; init; }
+
+    [FromForm(Name = "personal_photo")] public IFormFile PersonalPhoto { get; init; }
+    [FromForm(Name = "phone_number")] public string PhoneNumber { get; init; }
+
     public int Age
     {
         get

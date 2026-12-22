@@ -73,6 +73,12 @@ public class MembershipService(
         int userId
     )
     {
+        var memberCheckDate = await membershipRepository.GetMemberCheckDate(memberId, userId);
+        if (memberCheckDate == DateOnly.FromDateTime(DateTime.Now))
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto("member already checked in!")
+            );
+
         return await membershipRepository.RecordAttendance(memberId, userId)
                <= 0
             ? new Error<ErrorResponseDto>(
@@ -109,9 +115,20 @@ public class MembershipService(
         int userId
     )
     {
-        return await membershipRepository.DeleteMember(memberId, userId) <= 0
-            ? new Error<ErrorResponseDto>(new ErrorResponseDto("member failed to delete"))
-            : new Success<string>("member successfully deleted");
+        var documents = await membershipRepository.GetMemberDocuments(memberId, userId)
+                        ?? throw new NotFoundException("member documents not found");
+
+        /*
+         * delete member with files metadata
+         */
+        if (await membershipRepository.DeleteMember(memberId, userId) <= 0)
+            return new Error<ErrorResponseDto>(new ErrorResponseDto("member failed to delete"));
+
+        /*
+         * delete files from disk if deleting metadata from database succeed
+         */
+        DeleteFiles(documents);
+        return new Success<string>("member successfully deleted");
     }
 
     public async Task<Result<string, ErrorResponseDto>> RegisterMembership(
@@ -129,7 +146,7 @@ public class MembershipService(
         var files = await UploadFiles(dto);
 
         return await membershipRepository.RegisterMember(
-                   dto.ToEntity(files),
+                   dto.ToEntity(files!),
                    userId
                )
                <= 0
@@ -142,6 +159,12 @@ public class MembershipService(
         int userId
     )
     {
+        var membershipEndDate = await membershipRepository.GetMembershipEndDate(memberId, userId);
+        if (membershipEndDate > DateOnly.FromDateTime(DateTime.Now))
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto("membership is already active")
+            );
+
         return await membershipRepository.RenewMembership(memberId, userId) <= 0
             ? new Error<ErrorResponseDto>(
                 new ErrorResponseDto(
@@ -149,6 +172,18 @@ public class MembershipService(
                 )
             )
             : new Success<string>("member successfully renewed");
+    }
+
+    private static void DeleteFiles(MemberDocumentEntity documents)
+    {
+        HashSet<string?> files =
+        [
+            documents.MedicalCertificate,
+            documents.BirthCertificate,
+            documents.PersonalPhoto,
+            documents.ParentalAuthorization
+        ];
+        foreach (var file in files) DeleteFile(file);
     }
 
     private static async Task<Dictionary<FilesNames, string?>> UpdateFiles(

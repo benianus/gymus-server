@@ -7,6 +7,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <RootNamespace>gymus_server</RootNamespace>
         <PublishAot>false</PublishAot>
+        <AssemblyName>gymus-server</AssemblyName>
     </PropertyGroup>
 
     <ItemGroup>

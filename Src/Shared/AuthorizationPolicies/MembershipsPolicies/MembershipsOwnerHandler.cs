@@ -1,10 +1,11 @@
 using System.Security.Claims;
 using gymus_server.GymusApp.Memberships.Repositories;
+using gymus_server.Shared.AuthorizationPolicies.MembershipsPolicies;
 using gymus_server.Shared.Enums;
 using gymus_server.Shared.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 
-namespace gymus_server.Shared.AuthorizationPolicies.Memberships;
+namespace gymus_server.Shared.AuthorizationPolicies.MembershipsPolicies;
 
 public class MembershipsOwnerHandler(MembershipRepository membershipRepository)
     : AuthorizationHandler<MembershipsOwnerRequirement, int>

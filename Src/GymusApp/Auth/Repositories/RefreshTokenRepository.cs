@@ -1,9 +1,10 @@
 using Dapper;
+using gymus_server.Src.Shared.Database.Data;
 using Npgsql;
 
 namespace gymus_server.GymusApp.Auth.Models;
 
-public class RefreshTokenRepository(NpgsqlDataSource db)
+public class RefreshTokenRepository(NpgsqlDataSource pgDb, GymusDbContext db)
 {
     public async Task<string?> SaveRefreshToken(string refreshToken, int userId)
     {
@@ -14,7 +15,7 @@ public class RefreshTokenRepository(NpgsqlDataSource db)
                              returning token;
                              """;
 
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
         return await connection.ExecuteScalarAsync<string>(
             query,
             new
@@ -38,7 +39,7 @@ public class RefreshTokenRepository(NpgsqlDataSource db)
                                                    where user_id = @userId;
                              """;
 
-        await using var connection = await db.OpenConnectionAsync();
+        await using var connection = await pgDb.OpenConnectionAsync();
         return await connection.ExecuteAsync(
             query,
             new
@@ -55,12 +56,21 @@ public class RefreshTokenRepository(NpgsqlDataSource db)
                              where user_id = @userId and token = @token;
                              """;
 
-        await using var connection = await db.OpenConnectionAsync();
         DefaultTypeMap.MatchNamesWithUnderscores = true;
-        return await connection.QuerySingleOrDefaultAsync<RefreshTokenEntity>(
-            query,
-            new { token, userId }
-        );
+        await using var connection = await pgDb.OpenConnectionAsync();
+
+        try
+        {
+            return await connection.QuerySingleOrDefaultAsync<RefreshTokenEntity>(
+                query,
+                new { token, userId }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<int> RevokeRefreshToken(string token, int userId)
@@ -70,10 +80,19 @@ public class RefreshTokenRepository(NpgsqlDataSource db)
                              where token = @token and user_id = @userId;
                              """;
 
-        await using var connection = await db.OpenConnectionAsync();
-        return await connection.ExecuteAsync(
-            query,
-            new { revokedAt = DateTime.Now, token, userId }
-        );
+        await using var connection = await pgDb.OpenConnectionAsync();
+
+        try
+        {
+            return await connection.ExecuteAsync(
+                query,
+                new { revokedAt = DateTime.Now, token, userId }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 }

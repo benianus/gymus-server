@@ -1,95 +1,86 @@
-using Dapper;
 using gymus_server.GymusApp.Auth.Models;
-using gymus_server.Shared.Enums;
 using gymus_server.Src.Shared.Database.Data;
+using gymus_server.Src.Shared.Database.Entities;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace gymus_server.GymusApp.Auth;
 
-public class UserRepository(NpgsqlDataSource pgDb)
+public class UserRepository(NpgsqlDataSource pgDb, GymusDbContext db)
 {
     public async Task<UserEntity?> FindByUsername(string username)
     {
-        const string query = """
-                             SELECT * FROM users where username = @username
-                             """;
-        await using var connection = await pgDb.OpenConnectionAsync();
-        DefaultTypeMap.MatchNamesWithUnderscores = true;
-        return await connection.QuerySingleOrDefaultAsync<UserEntity>(
-            query,
-            new { username }
-        );
-
-        // return await db.Users
-        //     .Where(user => user.Username == username)
-        //     .Select(user => new UserEntity
-        //         {
-        //             Id = user.Id,
-        //             Username = user.Username,
-        //             Password = user.Password,
-        //             Role = user.Role,
-        //             CreatedAt = user.CreatedAt,
-        //             UpdatedAt = user.UpdatedAt
-        //         }
-        //     )
-        //     .FirstOrDefaultAsync();
+        try
+        {
+            return await db.Users
+                .Where(user => user.Username == username)
+                .Select(user => new UserEntity
+                    {
+                        Id = user.Id,
+                        Username = user.Username,
+                        Password = user.Password,
+                        Role = user.Role,
+                        CreatedAt = user.CreatedAt,
+                        UpdatedAt = user.UpdatedAt
+                    }
+                )
+                .FirstOrDefaultAsync();
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<(UserEntity?, string?)> Create(CreateUserEntity entity)
     {
-        const string createUserQuery = """
-                                       insert into users (username, password, role, created_at, updated_at)  
-                                       values (@username, @password,  @role, @createdAt, @updatedAt)
-                                       returning *;
-                                       """;
-        const string saveRefreshTokenQuery = """
-                                             insert into refresh_tokens (token, created_at, updated_at, user_id, revoked_at, expires_at)
-                                             values (@token, @createdAt, @updatedAt, @userId, null, @expiresAt)
-                                             returning token;
-                                             """;
-
-        await using var connection = await pgDb.OpenConnectionAsync();
-        await using var transaction = await connection.BeginTransactionAsync();
-        DefaultTypeMap.MatchNamesWithUnderscores = true;
-
+        var transaction = await db.Database.BeginTransactionAsync();
+        /*
+         * insert new user
+         */
         try
         {
-            var creatUserParams = new
+            var user = new User
             {
-                username = entity.Username,
-                password = entity.Password,
-                role = nameof(Roles.Owner),
-                createdAt = DateTime.Now,
-                updatedAt = DateTime.Now
+                Username = entity.Username,
+                Password = entity.Password
             };
-            var createdUser = await connection.QuerySingleAsync<UserEntity>(
-                createUserQuery,
-                creatUserParams,
-                transaction
-            );
+            await db.Users.AddAsync(user);
+            await db.SaveChangesAsync();
 
-            var createRefreshTokenParams = new
+            /*
+             * save new refresh token for first register
+             */
+            var refreshToken = new RefreshToken
             {
-                token = Guid.NewGuid().ToString(),
-                createdAt = DateTime.Now,
-                updatedAt = DateTime.Now,
-                userId = createdUser.Id,
-                expiresAt = DateTime.Now.AddDays(7)
+                Token = Guid.NewGuid().ToString(),
+                UserId = user.Id,
+                ExpiresAt = DateTime.Now.AddDays(7),
+                RevokedAt = null
             };
-            var token = await connection.ExecuteScalarAsync<string>(
-                saveRefreshTokenQuery,
-                createRefreshTokenParams,
-                transaction
-            );
+            await db.RefreshTokens.AddAsync(refreshToken);
+            await db.SaveChangesAsync();
 
             await transaction.CommitAsync();
-            return (createdUser, token);
+
+            return (
+                new UserEntity
+                {
+                    Id = user.Id,
+                    Username = user.Username,
+                    Password = user.Password,
+                    Role = user.Role,
+                    CreatedAt = user.CreatedAt,
+                    UpdatedAt = user.UpdatedAt
+                },
+                refreshToken.Token
+            );
         }
         catch (Exception e)
         {
-            await transaction.RollbackAsync();
             Console.WriteLine(e);
+            await transaction.RollbackAsync();
             throw;
         }
     }

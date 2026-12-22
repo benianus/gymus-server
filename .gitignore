@@ -10,3 +10,4 @@ wwwroot
 http-client.private.env.json
 .env
 .idea
+gymus.http

@@ -20,9 +20,7 @@ public static class MembershipEndpoints
             var group = endpoints.MapGroup("api/members");
 
             group.MapGet("", GetAllMembers)
-                .RequireAuthorization(
-                    new AuthorizeAttribute { Roles = nameof(Roles.Owner) }
-                )
+                .RequireAuthorization(new AuthorizeAttribute { Roles = "Owner, Employee" })
                 .Produces(StatusCodes.Status200OK)
                 .Produces(StatusCodes.Status400BadRequest)
                 .Produces(StatusCodes.Status500InternalServerError)
@@ -50,19 +48,14 @@ public static class MembershipEndpoints
                 .Produces(StatusCodes.Status403Forbidden);
 
             group.MapPost("", RegisterMember)
-                .RequireAuthorization(
-                    new AuthorizeAttribute { Roles = "Owner" }
-                )
+                .RequireAuthorization(new AuthorizeAttribute { Roles = "Owner" })
                 .Produces(StatusCodes.Status200OK)
                 .Produces(StatusCodes.Status400BadRequest)
                 .Produces(StatusCodes.Status500InternalServerError)
                 .Produces(StatusCodes.Status401Unauthorized)
                 .Produces(StatusCodes.Status403Forbidden);
 
-            group.MapPost(
-                    "record/{memberId}/attendance",
-                    RecordMemberAttendance
-                )
+            group.MapPost("record/{memberId}/attendance", RecordMemberAttendance)
                 .RequireAuthorization(
                     new AuthorizeAttribute { Roles = "Owner, Employee" }
                 )
@@ -219,12 +212,16 @@ public static class MembershipEndpoints
     }
 
     private static async Task<IResult> RegisterMember(
-        [FromForm] RegisterMemberRequestDto dto,
+        [FromForm] RegisterMemberRequestDto requestDto,
+        HttpRequest request,
         IMembershipService membershipService,
         IValidator<RegisterMemberRequestDto> registerMemberValidator,
-        HttpContext context
+        HttpContext context,
+        ILogger<Program> logger
     )
     {
+        var dto = GetRegisterMemberRequestDto(request);
+
         /*
          * get the active user
          */
@@ -239,10 +236,9 @@ public static class MembershipEndpoints
         if (!validationResult.IsValid)
         {
             var errors = validationResult.Errors
-                             .Select(error => error.ErrorMessage)
-                             .ToString()
-                         ?? nameof(ErrorMessages.UnknownError);
-            return Results.BadRequest(new Error<ErrorResponseDto>(new ErrorResponseDto(errors)));
+                .Select(failure => failure)
+                .ToDictionary(failure => failure.PropertyName, failure => failure.ErrorMessage);
+            return Results.BadRequest(new Error<Dictionary<string, string>>(errors));
         }
 
         var result =
@@ -256,6 +252,7 @@ public static class MembershipEndpoints
             Error<ErrorResponseDto> error => Results.InternalServerError(error)
         };
     }
+
 
     public static async Task<IResult> RecordMemberAttendance(
         [FromRoute] int memberId,
@@ -377,13 +374,15 @@ public static class MembershipEndpoints
 
     public static async Task<IResult> UpdateMember(
         [FromRoute] int memberId,
-        [FromBody] UpdateMemberRequestDto dto,
+        HttpRequest request,
         IMembershipService membershipService,
         IValidator<UpdateMemberRequestDto> memberUpdateRequestValidator,
         IAuthorizationService authorizationService,
-        HttpContext context
+        HttpContext context,
+        ILogger<Program> logger
     )
     {
+        var dto = GetUpdateMemberRequestDto(request);
         /*
          * get the active user
          */
@@ -505,6 +504,39 @@ public static class MembershipEndpoints
                 statusCode: StatusCodes.Status204NoContent
             ),
             Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
+        };
+    }
+
+    private static RegisterMemberRequestDto GetRegisterMemberRequestDto(HttpRequest request)
+    {
+        return new RegisterMemberRequestDto
+        {
+            Address = request.Form["address"],
+            BirthCertificate = request.Form.Files.GetFile("birth_certificate"),
+            Birthdate = Convert.ToDateTime(request.Form["birthdate"]),
+            Email = request.Form["email"],
+            FirstName = request.Form["first_name"],
+            LastName = request.Form["last_name"],
+            MedicalCertificate = request.Form.Files.GetFile("medical_certificate"),
+            MembershipType = request.Form["membership_type"],
+            ParentalAuthorization = request.Form.Files.GetFile("parental_authorization"),
+            PersonalPhoto = request.Form.Files.GetFile("personal_photo"),
+            PhoneNumber = request.Form["phone_number"]
+        };
+    }
+
+    private static UpdateMemberRequestDto GetUpdateMemberRequestDto(HttpRequest request)
+    {
+        return new UpdateMemberRequestDto
+        {
+            Address = request.Form["address"],
+            BirthCertificate = request.Form.Files.GetFile("birth_certificate"),
+            Email = request.Form["email"],
+            MedicalCertificate = request.Form.Files.GetFile("medical_certificate"),
+            ParentalAuthorization = request.Form.Files.GetFile("parental_authorization"),
+            PersonalPhoto = request.Form.Files.GetFile("personal_photo"),
+            PhoneNumber = request.Form["phone_number"],
+            MembershipType = request.Form["membership_type"]
         };
     }
 }

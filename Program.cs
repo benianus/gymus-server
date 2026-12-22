@@ -5,21 +5,21 @@ using gymus_server.GymusApp.Memberships;
 using gymus_server.GymusApp.Reports;
 using gymus_server.GymusApp.Sessions;
 using gymus_server.GymusApp.Store;
-using gymus_server.Shared.AuthorizationPolicies.Memberships;
+using gymus_server.Shared.AuthorizationPolicies.MembershipsPolicies;
 using gymus_server.Shared.AuthorizationPolicies.StorePolicies;
 using gymus_server.Shared.DependencyInjection;
 using gymus_server.Shared.Enums;
 using gymus_server.Shared.Exceptions;
-using gymus_server.Src.Shared.Database.Data;
+using gymus_server.Shared.FileStorage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-/**
-* Caching
-*/
+/*
+ * Caching
+ */
 
 builder.Services.AddMemoryCache();
 // Add services to the container.
@@ -29,6 +29,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddApplicationServices();
 builder.Services.AddRepositoryServices();
 builder.Services.AddValidatorsServices();
+builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddAuthorizationPolicies();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -36,17 +37,6 @@ builder.Services.AddProblemDetails();
 /***
  * security layers
  */
-// builder.Services.AddSingleton(sp => NpgsqlDataSource.Create(
-//         sp.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection")
-//         ?? throw new Exception("connection string not found")
-//     )
-// );
-//
-// builder.Services.AddDbContext<GymusDbContext>(sp => sp.UseNpgsql(
-//         builder.Configuration.GetConnectionString("DefaultConnection")
-//     )
-// );
-builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddCors(corsOptions =>
     {
         corsOptions.AddPolicy(
@@ -74,17 +64,15 @@ builder.Services
                     ValidateAudience = true,
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
-                    ValidAudience = builder.Configuration
-                        .GetSection("Jwt:Audience")
-                        .Value,
-                    ValidIssuer = builder.Configuration.GetSection("Jwt:Issuer")
-                        .Value,
+                    ValidAudience = builder.Configuration.GetSection("Jwt:Audience").Value,
+                    ValidIssuer = builder.Configuration.GetSection("Jwt:Issuer").Value,
                     IssuerSigningKey = new SymmetricSecurityKey(
                         Encoding.UTF8.GetBytes(
-                            builder.Configuration.GetSection("Jwt:SecretKey")
-                                .Value!
+                            builder.Configuration.GetSection("Jwt:SecretKey").Value
+                            ?? throw new Exception("secret key not provided")
                         )
-                    )
+                    ),
+                    RoleClaimType = nameof(Claims.Role)
                 };
         }
     );
@@ -182,18 +170,6 @@ app.MapRevenueReportsEndpoints();
 app.MapSalesReportsEndpoints();
 app.MapSessionEndpoints();
 app.MapStoreEndpoints();
-
-app.MapGet(
-    "",
-    (GymusDbContext db) =>
-    {
-        var users = db.Users
-            .Select(user => new
-                { user.Id, user.Username, user.Role, user.CreatedAt, user.UpdatedAt }
-            )
-            .ToList();
-        return Results.Ok(users);
-    }
-);
+app.MapFileStorageEndpoints();
 
 app.Run();
