@@ -20,8 +20,7 @@ public class AuthService(
         LogoutRequestDto logoutRequestDto
     )
     {
-        var user =
-            await userRepository.FindByUsername(logoutRequestDto.Username);
+        var user = await userRepository.FindByUsername(logoutRequestDto.Username);
         if (user == null)
             return new Error<ErrorResponseDto>(
                 new ErrorResponseDto("logout succeed")

@@ -4,6 +4,7 @@ using gymus_server.GymusApp.Auth.Dtos.Responses;
 using gymus_server.Shared.Dtos;
 using gymus_server.Shared.Enums;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.OpenApi;
 
 namespace gymus_server.GymusApp.Auth;
 
@@ -59,10 +60,21 @@ public static class UserEndpoints
         [FromBody] LoginRequestDto loginRequestDto,
         IAuthService authService,
         IValidator<LoginRequestDto> loginRequestValidator,
+        ILogger<Program> logger,
         HttpContext httpContext,
-        ILogger<Program> logger
+        HttpRequest httpRequest
     )
     {
+        logger.LogInformation(
+            "Starting Login Request {Method} {Host} {Path} {Ip} {Port} {Time}",
+            httpRequest.Method,
+            httpRequest.Host.Value,
+            httpContext.Connection.RemoteIpAddress,
+            httpContext.Connection.RemotePort,
+            httpRequest.Path.Value,
+            DateTime.UtcNow
+        );
+
         var validationResult =
             await loginRequestValidator.ValidateAsync(loginRequestDto);
         if (!validationResult.IsValid)
@@ -71,17 +83,73 @@ public static class UserEndpoints
                              .Select(e => e.ErrorMessage)
                              .ToString()
                          ?? nameof(ErrorMessages.UnknownError);
+
+            logger.LogError(
+                "Login request failed {Method} {Host} {Path} {Ip} {Port} {Time}, Validation Errors: {ValidationErrors}",
+                httpRequest.Method,
+                httpRequest.Host.Value,
+                httpContext.Connection.RemoteIpAddress,
+                httpContext.Connection.RemotePort,
+                httpRequest.Path.Value,
+                DateTime.UtcNow,
+                errors
+            );
+
             return TypedResults.BadRequest(
                 new Error<ErrorResponseDto>(new ErrorResponseDto(errors))
             );
         }
 
         var result = await authService.Login(loginRequestDto);
-        return result switch
+        switch (result)
         {
-            Success<AuthResponseDto> success => Results.Ok(success),
-            Error<ErrorResponseDto> error => Results.InternalServerError(error)
-        };
+            case Success<AuthResponseDto> success:
+            {
+                logger.LogInformation(
+                    "Login request succeed {Method} {Host} {Path} {Ip} {Port} {Time}",
+                    httpRequest.Method,
+                    httpRequest.Host.Value,
+                    httpContext.Connection.RemoteIpAddress,
+                    httpContext.Connection.RemotePort,
+                    httpRequest.Path.Value,
+                    DateTime.UtcNow
+                );
+                return Results.Ok(success);
+            }
+            case Error<ErrorResponseDto> error:
+            {
+                logger.LogError(
+                    "Login request failed {Method} {Host} {Path} {Ip} {Port} {Time}, Errors: {Error}",
+                    httpRequest.Method,
+                    httpRequest.Host.Value,
+                    httpContext.Connection.RemoteIpAddress,
+                    httpContext.Connection.RemotePort,
+                    httpRequest.Path.Value,
+                    DateTime.UtcNow,
+                    error
+                );
+
+                return Results.InternalServerError(error);
+            }
+            default:
+            {
+                logger.LogError(
+                    "Login request failed {Method} {Host} {Path} {Ip} {Port} {Time}, Errors: {Error}",
+                    httpRequest.Method,
+                    httpRequest.Host.Value,
+                    httpContext.Connection.RemoteIpAddress,
+                    httpContext.Connection.RemotePort,
+                    httpRequest.Path.Value,
+                    DateTime.UtcNow,
+                    ErrorMessages.UnknownError.GetDisplayName()
+                );
+
+                return Results.Json(
+                    ErrorMessages.UnknownError.GetDisplayName(),
+                    statusCode: StatusCodes.Status500InternalServerError
+                );
+            }
+        }
     }
 
     private static async Task<IResult> Register(
