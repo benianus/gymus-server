@@ -148,12 +148,23 @@ public static class StoreEndpoints
     }
 
     private static async Task<IResult> AddNewProduct(
-        [FromForm] ProductCreateRequestDto dto,
+        HttpRequest request,
         IStoreService storeService,
         IValidator<ProductCreateRequestDto> createProductRequestValidator,
         HttpContext context
     )
     {
+        /*
+         * get request form data
+         */
+        var dto = new ProductCreateRequestDto
+        {
+            Price = Convert.ToDecimal(request.Form["price"]),
+            ProductName = request.Form["product_name"],
+            Quantity = Convert.ToInt32(request.Form["quantity"]),
+            ProductDescription = request.Form["product_description"],
+            ProductImage = request.Form.Files["product_image"]
+        };
         /*
          * get authenticated user
          */
@@ -325,13 +336,24 @@ public static class StoreEndpoints
 
     private static async Task<IResult> UpdateProduct(
         [FromRoute] int productId,
-        [FromForm] ProductUpdateRequestDto dto,
+        HttpRequest request,
         IValidator<ProductUpdateRequestDto> updateProductRequestValidator,
         IStoreService storeService,
         IAuthorizationService authorizationService,
         HttpContext httpContext
     )
     {
+        /*
+         * get request form data
+         */
+        var dto = new ProductUpdateRequestDto
+        {
+            Price = Convert.ToDecimal(request.Form["price"]),
+            ProductName = request.Form["product_name"],
+            Quantity = Convert.ToInt32(request.Form["quantity"]),
+            ProductDescription = request.Form["product_description"],
+            ProductImage = request.Form.Files["product_image"]
+        };
         /*
          * get authenticated user
          */
@@ -389,7 +411,7 @@ public static class StoreEndpoints
         {
             Success<string> success => TypedResults.Json(
                 success,
-                statusCode: StatusCodes.Status204NoContent
+                statusCode: StatusCodes.Status200OK
             ),
             Error<ErrorResponseDto> error => TypedResults.InternalServerError(error)
         };

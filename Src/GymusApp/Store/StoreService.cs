@@ -110,12 +110,19 @@ public class StoreService(StoreRepository storeRepository) : IStoreService
 
         var entity = dto.ToEntity(newProductImageFileName);
 
+        /*
+         * if operation failed delete new files uploaded
+         * without deleting old files
+         */
         if (await storeRepository.UpdateProduct(productId, userId, entity) <= 0)
         {
             DeleteFile(newProductImageFileName);
             return new Error<ErrorResponseDto>(new ErrorResponseDto("product not updated"));
         }
 
+        /*
+         * delete old files if operation succeed
+         */
         DeleteFile(oldProductImageFileName);
         return new Success<string>("product updated");
     }
