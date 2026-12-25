@@ -1,8 +1,10 @@
+using Microsoft.OpenApi;
+
 namespace gymus_server.Shared.Enums;
 
 public enum Roles
 {
-    Owner,
-    Employee,
-    Member
+    [Display("Owner")] Owner,
+    [Display("Employee")] Employee,
+    [Display("Member")] Member
 }

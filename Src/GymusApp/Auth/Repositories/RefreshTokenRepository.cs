@@ -16,15 +16,23 @@ public class RefreshTokenRepository(NpgsqlDataSource pgDb, GymusDbContext db)
                              """;
 
         await using var connection = await pgDb.OpenConnectionAsync();
-        return await connection.ExecuteScalarAsync<string>(
-            query,
-            new
-            {
-                token = refreshToken, createdAt = DateTime.Now,
-                updatedAt = DateTime.Now, userId,
-                expiresAt = DateTime.Now.AddDays(7)
-            }
-        );
+        try
+        {
+            return await connection.ExecuteScalarAsync<string>(
+                query,
+                new
+                {
+                    token = refreshToken, createdAt = DateTime.Now,
+                    updatedAt = DateTime.Now, userId,
+                    expiresAt = DateTime.Now.AddDays(7)
+                }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<int> UpdateRefreshToken(
@@ -40,13 +48,21 @@ public class RefreshTokenRepository(NpgsqlDataSource pgDb, GymusDbContext db)
                              """;
 
         await using var connection = await pgDb.OpenConnectionAsync();
-        return await connection.ExecuteAsync(
-            query,
-            new
-            {
-                token, revokedAt = DateTime.Now, expiresAt = DateTime.Now.AddDays(7), userId
-            }
-        );
+        try
+        {
+            return await connection.ExecuteAsync(
+                query,
+                new
+                {
+                    token, revokedAt = DateTime.Now, expiresAt = DateTime.Now.AddDays(7), userId
+                }
+            );
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
     }
 
     public async Task<RefreshTokenEntity?> FindByRefreshToken(string token, int userId)

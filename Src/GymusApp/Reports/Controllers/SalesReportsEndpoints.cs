@@ -124,7 +124,7 @@ public static class SalesReportsEndpoints
                 statusCode: StatusCodes.Status401Unauthorized
             );
 
-        return await salesReportsService.TotalSessions(activeUserId) switch
+        return await salesReportsService.TotalSessionsSales(activeUserId) switch
         {
             Success<int> success => Results.Ok(success),
             Error<ErrorResponseDto> error => Results.InternalServerError(error)
@@ -143,7 +143,7 @@ public static class SalesReportsEndpoints
                 statusCode: StatusCodes.Status401Unauthorized
             );
 
-        return await salesReportsService.MonthlySessions(activeUserId) switch
+        return await salesReportsService.MonthlySessionsSales(activeUserId) switch
         {
             Success<int> success => Results.Ok(success),
             Error<ErrorResponseDto> error => Results.InternalServerError(error)
@@ -162,7 +162,7 @@ public static class SalesReportsEndpoints
                 statusCode: StatusCodes.Status401Unauthorized
             );
 
-        return await salesReportsService.TotalMemberships(activeUserId) switch
+        return await salesReportsService.TotalMembershipsSales(activeUserId) switch
         {
             Success<int> success => Results.Ok(success),
             Error<ErrorResponseDto> error => Results.InternalServerError(error)
@@ -181,7 +181,7 @@ public static class SalesReportsEndpoints
                 statusCode: StatusCodes.Status401Unauthorized
             );
 
-        return await salesReportsService.MonthlyMemberships(activeUserId) switch
+        return await salesReportsService.MonthlyMembershipsSales(activeUserId) switch
         {
             Success<int> success => Results.Ok(success),
             Error<ErrorResponseDto> error => Results.InternalServerError(error)
@@ -200,7 +200,7 @@ public static class SalesReportsEndpoints
                 statusCode: StatusCodes.Status401Unauthorized
             );
 
-        return await salesReportsService.TotalActiveMemberships(activeUserId) switch
+        return await salesReportsService.TotalActiveMembershipsSales(activeUserId) switch
         {
             Success<int> success => Results.Ok(success),
             Error<ErrorResponseDto> error => Results.InternalServerError(error)
@@ -219,10 +219,34 @@ public static class SalesReportsEndpoints
                 statusCode: StatusCodes.Status401Unauthorized
             );
 
-        return await salesReportsService.MonthlyActiveMemberships(activeUserId) switch
+        return await salesReportsService.MonthlyActiveMembershipsSales(activeUserId) switch
         {
             Success<int> success => Results.Ok(success),
             Error<ErrorResponseDto> error => Results.InternalServerError(error)
         };
+    }
+
+    public static async Task<IResult> FromYearToYearSales(
+        ISalesReportsService salesReportsService,
+        HttpContext context
+    )
+    {
+        throw new NotImplementedException();
+    }
+
+    public static async Task<IResult> FromMonthToMonthSales(
+        ISalesReportsService salesReportsService,
+        HttpContext context
+    )
+    {
+        throw new NotImplementedException();
+    }
+
+    public static async Task<IResult> FromDayToDaySales(
+        ISalesReportsService salesReportsService,
+        HttpContext context
+    )
+    {
+        throw new NotImplementedException();
     }
 }

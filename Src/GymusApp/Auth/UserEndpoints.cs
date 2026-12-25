@@ -122,9 +122,9 @@ public static class UserEndpoints
                     "Login request failed {Method} {Host} {Path} {Ip} {Port} {Time}, Errors: {Error}",
                     httpRequest.Method,
                     httpRequest.Host.Value,
+                    httpRequest.Path.Value,
                     httpContext.Connection.RemoteIpAddress,
                     httpContext.Connection.RemotePort,
-                    httpRequest.Path.Value,
                     DateTime.UtcNow,
                     error
                 );

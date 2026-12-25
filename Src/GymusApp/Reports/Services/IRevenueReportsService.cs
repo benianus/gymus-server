@@ -22,4 +22,7 @@ public interface IRevenueReportsService
     );
 
     public Task<Result<decimal, ErrorResponseDto>> TodayRevenue(int userId);
+    public Task<Result<decimal, ErrorResponseDto>> FromYearToYearRevenue(int userId);
+    public Task<Result<decimal, ErrorResponseDto>> FromMonthToMonthRevenue(int userId);
+    public Task<Result<decimal, ErrorResponseDto>> FromDayToDayRevenue(int userId);
 }

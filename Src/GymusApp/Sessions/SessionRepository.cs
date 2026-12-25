@@ -67,7 +67,7 @@ public class SessionRepository(NpgsqlDataSource db)
                 new
                 {
                     fullName = session.FullName,
-                    sessionTypeName = session.SessionTypeName,
+                    sessionTypeName = session.SessionType,
                     createdBy = userId
                 }
             );

@@ -1,8 +1,10 @@
+using Microsoft.OpenApi;
+
 namespace gymus_server.Shared.Enums;
 
 public enum SessionTypes
 {
-    BodyBuilding = 1,
-    Cardio,
-    BodyBuildingCardio
+    [Display("Body Building")] BodyBuilding = 1,
+    [Display("Cardio")] Cardio,
+    [Display("Body Building Cardio")] BodyBuildingCardio
 }

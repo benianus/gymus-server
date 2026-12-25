@@ -145,4 +145,19 @@ public class SalesReportsRepository(NpgsqlDataSource db)
         await using var connection = await db.OpenConnectionAsync();
         return await Helpers.ExecuteReport<int>(query, userId, connection);
     }
+
+    public async Task<int> FromYearToYearSales(int userId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<int> FromMonthToMonthSales(int userId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<int> FromDayToDaySales(int userId)
+    {
+        throw new NotImplementedException();
+    }
 }

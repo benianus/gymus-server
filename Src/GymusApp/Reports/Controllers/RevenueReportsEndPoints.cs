@@ -314,4 +314,28 @@ public static class RevenueReportsEndpoints
                 Error<ErrorResponseDto> error => Results.InternalServerError(error)
             };
     }
+
+    public static async Task<IResult> GetFromYearToYearRevenue(
+        IRevenueReportsService revenueReportsService,
+        HttpContext context
+    )
+    {
+        throw new NotImplementedException();
+    }
+
+    public static async Task<IResult> GetFromMonthToMonthRevenue(
+        IRevenueReportsService revenueReportsService,
+        HttpContext context
+    )
+    {
+        throw new NotImplementedException();
+    }
+
+    public static async Task<IResult> GetFromDayToDayRevenue(
+        IRevenueReportsService revenueReportsService,
+        HttpContext context
+    )
+    {
+        throw new NotImplementedException();
+    }
 }

@@ -137,14 +137,23 @@ URL to access available endpoints.
 8. [x] Monthly memberships revenue
 9. [x] Total active memberships revenue
 10. [x] Monthly active memberships revenue
+11. [x] Today Revenue
 
-#### Range Statistics:
+#### Range Statistics (Revenue & Sales):
 
-1. [ ] FromMonthToMonth
-2. [ ] FromDayToDay
-3. [ ] FromYearToYear
+1. [ ] From Month To Month
+2. [ ] From Day To Day
+3. [ ] From Year To Year
 
 ## Non-Functional Requirements:
+
+#### Logging:
+
+1. [ ] Auth Features
+2. [ ] Membership Features
+3. [ ] Session Features
+4. [ ] Store Features
+5. [ ] Reports Features
 
 #### Security:
 
@@ -155,7 +164,18 @@ URL to access available endpoints.
 5. [x] Ownership policies
 6. [x] Refresh token & Logout
 7. [x] Rate limiting
-8. [x] Logging & Auditing
+8. [ ] Logging & Auditing
+
+#### Testing:
+
+1. [ ] Unit Testing
+2. [ ] Integration Testing
+3. [ ] End-to-End Testing
+4. [ ] Performance Testing
+
+#### Performance:
+
+1. [ ] In Memory Caching
 
 ## Useful commands
 

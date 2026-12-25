@@ -4,6 +4,7 @@ using gymus_server.GymusApp.Auth.Models;
 using gymus_server.Shared.Dtos;
 using gymus_server.Shared.Enums;
 using gymus_server.Shared.Security;
+using Microsoft.OpenApi;
 using static BCrypt.Net.BCrypt;
 
 namespace gymus_server.GymusApp.Auth;
@@ -16,34 +17,6 @@ public class AuthService(
     IHttpContextAccessor httpContext
 ) : IAuthService
 {
-    public async Task<Result<string, ErrorResponseDto>> Logout(
-        LogoutRequestDto logoutRequestDto
-    )
-    {
-        var user = await userRepository.FindByUsername(logoutRequestDto.Username);
-        if (user == null)
-            return new Error<ErrorResponseDto>(
-                new ErrorResponseDto("logout succeed")
-            );
-
-        var refreshToken = await refreshTokenRepository.FindByRefreshToken(
-            logoutRequestDto.RefreshToken,
-            user.Id
-        );
-
-        if (refreshToken == null
-            || await refreshTokenRepository.RevokeRefreshToken(
-                refreshToken.Token,
-                user.Id
-            )
-            <= 0)
-            return new Error<ErrorResponseDto>(
-                new ErrorResponseDto("logout succeed")
-            );
-
-        return new Success<string>("logout succeed");
-    }
-
     public async Task<Result<AuthResponseDto, ErrorResponseDto>> Login(
         LoginRequestDto loginRequestDto
     )
@@ -95,6 +68,34 @@ public class AuthService(
                 expiresAt
             )
         );
+    }
+
+    public async Task<Result<string, ErrorResponseDto>> Logout(
+        LogoutRequestDto logoutRequestDto
+    )
+    {
+        var user = await userRepository.FindByUsername(logoutRequestDto.Username);
+        if (user == null)
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto(ErrorMessages.LogoutSucceed.GetDisplayName())
+            );
+
+        var refreshToken = await refreshTokenRepository.FindByRefreshToken(
+            logoutRequestDto.RefreshToken,
+            user.Id
+        );
+
+        if (refreshToken == null
+            || await refreshTokenRepository.RevokeRefreshToken(
+                refreshToken.Token,
+                user.Id
+            )
+            <= 0)
+            return new Error<ErrorResponseDto>(
+                new ErrorResponseDto(ErrorMessages.LogoutSucceed.GetDisplayName())
+            );
+
+        return new Success<string>(ErrorMessages.LogoutSucceed.GetDisplayName());
     }
 
     public async Task<Result<AuthResponseDto, ErrorResponseDto>> Register(

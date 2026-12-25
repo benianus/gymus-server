@@ -202,4 +202,19 @@ public class RevenueReportsRepository(NpgsqlDataSource pgDb, GymusDbContext db)
         await using var connection = await pgDb.OpenConnectionAsync();
         return await Helpers.ExecuteReport<decimal>(query, userId, connection);
     }
+
+    public async Task<decimal> FromYearToYearRevenue(int userId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<decimal> FromMonthToMonthRevenue(int userId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<decimal> FromDayToDayRevenue(int userId)
+    {
+        throw new NotImplementedException();
+    }
 }

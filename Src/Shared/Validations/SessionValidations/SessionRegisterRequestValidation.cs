@@ -13,7 +13,7 @@ public class SessionRegisterRequestValidation : AbstractValidator<SessionRegiste
            .Length(3, 255)
            .WithMessage("Full name should be between 3 and 255 characters long");
 
-        RuleFor(x => x.SessionTypeName)
+        RuleFor(x => x.SessionType)
            .NotNull()
            .WithMessage("Session type name should not be null")
            .NotEmpty()

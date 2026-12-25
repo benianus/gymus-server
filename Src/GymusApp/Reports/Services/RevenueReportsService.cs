@@ -92,4 +92,19 @@ public class RevenueReportsService(
             await revenueReportsRepository.TodayRevenue(userId)
         );
     }
+
+    public async Task<Result<decimal, ErrorResponseDto>> FromYearToYearRevenue(int userId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<Result<decimal, ErrorResponseDto>> FromMonthToMonthRevenue(int userId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<Result<decimal, ErrorResponseDto>> FromDayToDayRevenue(int userId)
+    {
+        throw new NotImplementedException();
+    }
 }

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Diagnostics;
 
 namespace gymus_server.Shared.Exceptions;
 
-public class GlobalExceptionHandler : IExceptionHandler
+public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -11,6 +11,16 @@ public class GlobalExceptionHandler : IExceptionHandler
         CancellationToken cancellationToken
     )
     {
+        logger.LogInformation(
+            "{Method} request failed, {Host} {Path} {Ip} {Port} {Time}",
+            httpContext.Request.Method,
+            httpContext.Request.Host,
+            httpContext.Request.Path,
+            httpContext.Connection.RemoteIpAddress,
+            httpContext.Connection.RemotePort,
+            DateTime.UtcNow
+        );
+
         var response = httpContext.Response;
 
         response.ContentType = "application/json";

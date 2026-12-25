@@ -33,45 +33,60 @@ public class SalesReportsService(SalesReportsRepository salesReportsRepository)
         );
     }
 
-    public async Task<Result<int, ErrorResponseDto>> TotalSessions(int userId)
+    public async Task<Result<int, ErrorResponseDto>> TotalSessionsSales(int userId)
     {
         return new Success<int>(
             await salesReportsRepository.TotalSessions(userId)
         );
     }
 
-    public async Task<Result<int, ErrorResponseDto>> MonthlySessions(int userId)
+    public async Task<Result<int, ErrorResponseDto>> MonthlySessionsSales(int userId)
     {
         return new Success<int>(
             await salesReportsRepository.MonthlySessions(userId)
         );
     }
 
-    public async Task<Result<int, ErrorResponseDto>> TotalMemberships(int userId)
+    public async Task<Result<int, ErrorResponseDto>> TotalMembershipsSales(int userId)
     {
         return new Success<int>(
             await salesReportsRepository.TotalMemberships(userId)
         );
     }
 
-    public async Task<Result<int, ErrorResponseDto>> MonthlyMemberships(int userId)
+    public async Task<Result<int, ErrorResponseDto>> MonthlyMembershipsSales(int userId)
     {
         return new Success<int>(
             await salesReportsRepository.MonthlyMemberships(userId)
         );
     }
 
-    public async Task<Result<int, ErrorResponseDto>> TotalActiveMemberships(int userId)
+    public async Task<Result<int, ErrorResponseDto>> TotalActiveMembershipsSales(int userId)
     {
         return new Success<int>(
             await salesReportsRepository.TotalActiveMemberships(userId)
         );
     }
 
-    public async Task<Result<int, ErrorResponseDto>> MonthlyActiveMemberships(int userId)
+    public async Task<Result<int, ErrorResponseDto>> MonthlyActiveMembershipsSales(int userId)
     {
         return new Success<int>(
             await salesReportsRepository.MonthlyActiveMemberships(userId)
         );
+    }
+
+    public async Task<Result<int, ErrorResponseDto>> FromYearToYearSales(int userId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<Result<int, ErrorResponseDto>> FromMonthToMonthSales(int userId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<Result<int, ErrorResponseDto>> FromDayToDaySales(int userId)
+    {
+        throw new NotImplementedException();
     }
 }
